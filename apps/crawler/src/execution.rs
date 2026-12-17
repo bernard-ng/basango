@@ -19,15 +19,14 @@ pub(crate) use worker::run_worker;
 use std::sync::Arc;
 
 use crate::{
-    articles::endpoint_url,
+    articles::{Outbox, PublicationBounds, endpoint_url},
     config::CrawlerConfig,
     domain::{CrawlRequest, DateRange, UpdateDirection},
-    error::Result,
+    error::{CrawlError, Result},
     http::HttpClient,
     telemetry::agent_id,
 };
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
 
 /// Shared, immutable dependencies are placed in `Arc` so queued jobs can own a
 /// cheap reference while running concurrently.
@@ -54,10 +53,14 @@ impl Runtime {
         source_sync::synchronize(self).await
     }
 
-    /// Ask the ingestion API for the last known article boundary when the caller did
-    /// not explicitly provide a date range. API unavailability should not
-    /// prevent a manual crawl, so failures are logged and treated as no range.
-    pub async fn resolve_date_range(&self, request: &mut CrawlRequest) {
+    /// Bound an automatic crawl by the articles already known for the source.
+    ///
+    /// The ingestion API is the authority. When it is disabled or does not
+    /// answer, the bounds of articles fetched locally are used instead, so an
+    /// unreachable API never turns an incremental crawl into a full crawl.
+    /// When the API is unavailable and nothing was fetched locally, the run
+    /// fails rather than crawling the whole source.
+    pub async fn resolve_date_range(&self, request: &mut CrawlRequest) -> Result<()> {
         if let Some(range) = request.date_range {
             tracing::info!(
                 source = %request.source_id,
@@ -65,87 +68,112 @@ impl Runtime {
                 end = %range.end,
                 "using requested publication date range"
             );
-            return;
+            return Ok(());
         }
-        let Some(base) = &self.config.ingestion.endpoint else {
-            tracing::debug!(
-                source = %request.source_id,
-                "ingestion API is disabled; crawling without a publication date filter"
-            );
-            return;
+
+        let (bounds, origin) = match self.remote_publication_bounds(request).await {
+            RemoteBounds::Found(bounds) => (bounds, "ingestion API"),
+            RemoteBounds::Disabled => (self.local_publication_bounds(request)?, "local outbox"),
+            RemoteBounds::Unavailable(reason) => {
+                let bounds = self.local_publication_bounds(request)?;
+                if bounds.is_empty() {
+                    return Err(CrawlError::PublicationBoundsUnavailable {
+                        source_id: request.source_id.to_string(),
+                        reason,
+                    });
+                }
+                tracing::warn!(
+                    source = %request.source_id,
+                    %reason,
+                    "ingestion API is unavailable; using locally fetched publication bounds"
+                );
+                (bounds, "local outbox")
+            }
         };
-        let Ok(endpoint) = endpoint_url(base, "ingest/sources/publication-bounds") else {
-            return;
+
+        let direction = request.direction.unwrap_or(self.config.runtime.direction);
+        match automatic_date_range(direction, &bounds, Utc::now())? {
+            Some(range) => {
+                tracing::info!(
+                    source = %request.source_id,
+                    ?direction,
+                    origin,
+                    start = %range.start,
+                    end = %range.end,
+                    "using automatic publication date range"
+                );
+                request.date_range = Some(range);
+            }
+            None => tracing::info!(
+                source = %request.source_id,
+                ?direction,
+                origin,
+                "source has no stored publication bounds; crawling without a date filter"
+            ),
+        }
+        Ok(())
+    }
+
+    async fn remote_publication_bounds(&self, request: &CrawlRequest) -> RemoteBounds {
+        let Some(base) = &self.config.ingestion.endpoint else {
+            return RemoteBounds::Disabled;
+        };
+        let endpoint = match endpoint_url(base, "ingest/sources/publication-bounds") {
+            Ok(endpoint) => endpoint,
+            Err(error) => return RemoteBounds::Unavailable(error.to_string()),
         };
         let headers = [("Authorization", self.config.ingestion.token.as_str())];
         let payload = publication_bounds_payload(request);
         let response = match self.http.post_json(&endpoint, &headers, &payload).await {
             Ok(response) if response.is_success() => response,
             Ok(response) => {
-                tracing::warn!(
-                    source = %request.source_id,
-                    status = %response.status,
-                    body = %response.body_lossy(),
-                    "publication-bound lookup failed; crawling without a date filter"
-                );
-                return;
+                return RemoteBounds::Unavailable(format!(
+                    "HTTP {}: {}",
+                    response.status,
+                    response.body_lossy()
+                ));
             }
-            Err(error) => {
-                tracing::warn!(
-                    source = %request.source_id,
-                    %error,
-                    "publication-bound lookup failed; crawling without a date filter"
-                );
-                return;
-            }
+            Err(error) => return RemoteBounds::Unavailable(error.to_string()),
         };
-        let dates: SourcePublicationBounds = match response.json() {
-            Ok(dates) => dates,
-            Err(error) => {
-                tracing::warn!(%error, "ingestion API returned invalid publication bounds");
-                return;
-            }
-        };
-
-        let now = Utc::now();
-        let direction = request.direction.unwrap_or(self.config.runtime.direction);
-        match automatic_date_range(direction, &dates, now) {
-            Ok(Some(range)) => {
-                tracing::info!(
-                    source = %request.source_id,
-                    ?direction,
-                    start = %range.start,
-                    end = %range.end,
-                    "using ingestion API publication date range"
-                );
-                request.date_range = Some(range);
-            }
-            Ok(None) => tracing::info!(
-                source = %request.source_id,
-                ?direction,
-                "source has no stored publication bounds; crawling without a date filter"
-            ),
-            Err(error) => tracing::warn!(
-                source = %request.source_id,
-                ?direction,
-                %error,
-                "invalid publication bounds; crawling without a date filter"
-            ),
+        match response.json() {
+            Ok(bounds) => RemoteBounds::Found(bounds),
+            Err(error) => RemoteBounds::Unavailable(format!("invalid publication bounds: {error}")),
         }
+    }
+
+    fn local_publication_bounds(&self, request: &CrawlRequest) -> Result<PublicationBounds> {
+        let path = self.config.sqlite_path();
+        if !Outbox::exists(&path) {
+            return Ok(PublicationBounds::default());
+        }
+        let outbox = Outbox::open(&path, false)?;
+        outbox.publication_bounds(
+            request.source_id.as_str(),
+            category_leaf(request).as_deref(),
+        )
     }
 }
 
-fn publication_bounds_payload(request: &CrawlRequest) -> serde_json::Value {
-    let name = request.source_id.as_str();
-    let category = request
+enum RemoteBounds {
+    Found(PublicationBounds),
+    Disabled,
+    Unavailable(String),
+}
+
+fn category_leaf(request: &CrawlRequest) -> Option<String> {
+    request
         .category
         .as_deref()
         .and_then(|category| category.rsplit('/').next())
         .map(str::trim)
         .filter(|category| !category.is_empty())
-        .map(str::to_lowercase);
+        .map(str::to_lowercase)
+}
 
-    match category {
+fn publication_bounds_payload(request: &CrawlRequest) -> serde_json::Value {
+    let name = request.source_id.as_str();
+
+    match category_leaf(request) {
         Some(category) => serde_json::json!({ "name": name, "category": category }),
         None => serde_json::json!({ "name": name }),
     }
@@ -153,7 +181,7 @@ fn publication_bounds_payload(request: &CrawlRequest) -> serde_json::Value {
 
 fn automatic_date_range(
     direction: UpdateDirection,
-    dates: &SourcePublicationBounds,
+    dates: &PublicationBounds,
     now: DateTime<Utc>,
 ) -> Result<Option<DateRange>> {
     match direction {
@@ -166,13 +194,6 @@ fn automatic_date_range(
             None => Ok(None),
         },
     }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct SourcePublicationBounds {
-    earliest: Option<DateTime<Utc>>,
-    latest: Option<DateTime<Utc>>,
 }
 
 #[cfg(test)]

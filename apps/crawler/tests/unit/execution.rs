@@ -20,7 +20,7 @@ fn categorized_publication_bounds_request_uses_the_category_leaf() {
 
 #[test]
 fn empty_publication_bounds_do_not_filter_a_first_crawl() {
-    let bounds = SourcePublicationBounds {
+    let bounds = PublicationBounds {
         earliest: None,
         latest: None,
     };
@@ -37,7 +37,7 @@ fn forward_publication_bounds_start_at_the_latest_article() {
     let earliest = Utc.with_ymd_and_hms(2026, 8, 1, 10, 0, 0).unwrap();
     let latest = Utc.with_ymd_and_hms(2026, 8, 22, 20, 36, 57).unwrap();
     let now = Utc.with_ymd_and_hms(2026, 8, 24, 9, 0, 0).unwrap();
-    let bounds = SourcePublicationBounds {
+    let bounds = PublicationBounds {
         earliest: Some(earliest),
         latest: Some(latest),
     };
@@ -54,7 +54,7 @@ fn backward_publication_bounds_end_at_the_earliest_article() {
     let earliest = Utc.with_ymd_and_hms(2026, 8, 1, 10, 0, 0).unwrap();
     let latest = Utc.with_ymd_and_hms(2026, 8, 22, 20, 36, 57).unwrap();
     let now = Utc.with_ymd_and_hms(2026, 8, 24, 9, 0, 0).unwrap();
-    let bounds = SourcePublicationBounds {
+    let bounds = PublicationBounds {
         earliest: Some(earliest),
         latest: Some(latest),
     };

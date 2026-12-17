@@ -18,7 +18,7 @@ pub(super) async fn process_discovery(
     let reporter = queued_run_reporter(runtime, &payload.run, &request.source_id);
     reporter.started().await;
     let result: Result<usize> = async {
-        runtime.resolve_date_range(&mut request).await;
+        runtime.resolve_date_range(&mut request).await?;
         let source = runtime.config.source(&request.source_id)?;
         let adapter = SourceAdapter::new(source, runtime.http.clone());
         let mut batches = adapter.stream_discovery(request.clone());

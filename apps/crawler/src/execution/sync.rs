@@ -74,7 +74,7 @@ async fn crawl_with_reporter(
 
     let outcome: Result<()> = async {
         let source = runtime.config.source(&request.source_id)?;
-        runtime.resolve_date_range(request).await;
+        runtime.resolve_date_range(request).await?;
         let adapter = SourceAdapter::new(source, runtime.http.clone());
         let outbox = Outbox::open(&runtime.config.sqlite_path(), true)?;
         let ingestion =

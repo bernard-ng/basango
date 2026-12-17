@@ -60,6 +60,11 @@ pub enum CrawlError {
     #[error("URL error: {0}")]
     Url(#[from] url::ParseError),
 
+    #[error(
+        "cannot bound crawl for source '{source_id}': ingestion API is unavailable ({reason}) and no articles were fetched locally yet"
+    )]
+    PublicationBoundsUnavailable { source_id: String, reason: String },
+
     #[error("queue error: {0}")]
     Queue(String),
 }

@@ -21,7 +21,7 @@ use crate::{
     error::{CrawlError, Result},
 };
 
-pub use model::{DeliveryIntent, DeliveryStatus, OutboxEntry, OutboxStats};
+pub use model::{DeliveryIntent, DeliveryStatus, OutboxEntry, OutboxStats, PublicationBounds};
 use persistence::save_article;
 
 #[derive(Clone)]
@@ -97,6 +97,35 @@ impl Outbox {
     pub fn save(&self, article: &Article) -> Result<DeliveryStatus> {
         let connection = self.connection()?;
         save_article(&connection, article)
+    }
+
+    /// Publication bounds of articles already fetched locally for one source.
+    ///
+    /// `category` is matched case-insensitively against the stored category
+    /// list. Dates are compared as text: every row is written by
+    /// `save_article` as UTC RFC 3339, which sorts chronologically.
+    pub fn publication_bounds(
+        &self,
+        source_id: &str,
+        category: Option<&str>,
+    ) -> Result<PublicationBounds> {
+        let connection = self.connection()?;
+        let (earliest, latest): (Option<String>, Option<String>) = connection.query_row(
+            r#"SELECT MIN(published_at), MAX(published_at)
+               FROM articles
+               WHERE source_id = ?1
+                 AND (?2 IS NULL OR EXISTS (
+                     SELECT 1 FROM json_each(articles.categories)
+                     WHERE lower(trim(json_each.value)) = lower(?2)
+                 ))"#,
+            params![source_id, category],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+
+        Ok(PublicationBounds {
+            earliest: earliest.as_deref().map(parse_stored_date).transpose()?,
+            latest: latest.as_deref().map(parse_stored_date).transpose()?,
+        })
     }
 
     pub fn list_pending(&self, source_id: Option<&str>, limit: usize) -> Result<Vec<OutboxEntry>> {
@@ -319,6 +348,12 @@ fn row_to_article(row: &rusqlite::Row<'_>) -> rusqlite::Result<OutboxEntry> {
         claimed_at: parse_optional_sql_date(row, 8)?,
         claimed_by: row.get(9)?,
     })
+}
+
+fn parse_stored_date(value: &str) -> Result<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(value)
+        .map(|date| date.with_timezone(&Utc))
+        .map_err(|error| CrawlError::Sqlite(sql_conversion(0, error)))
 }
 
 fn parse_sql_date(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<DateTime<Utc>> {

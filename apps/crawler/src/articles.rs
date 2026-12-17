@@ -12,7 +12,9 @@ mod outbox;
 pub(crate) use forwarder::endpoint_url;
 pub use forwarder::{ArticleIngestionClient, DeliveryResult};
 pub use normalize::normalize;
-pub use outbox::{DeliveryIntent, DeliveryStatus, Outbox, OutboxEntry, OutboxStats};
+pub use outbox::{
+    DeliveryIntent, DeliveryStatus, Outbox, OutboxEntry, OutboxStats, PublicationBounds,
+};
 
 use crate::{
     domain::{Article, ArticleDraft},

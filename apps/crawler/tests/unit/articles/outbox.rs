@@ -210,3 +210,32 @@ fn stats_summarize_delivery_and_claim_state() {
         }
     );
 }
+
+#[test]
+fn publication_bounds_cover_locally_fetched_articles_of_one_source() {
+    use chrono::TimeZone;
+
+    let directory = tempdir().unwrap();
+    let outbox = Outbox::open(&directory.path().join("outbox.db"), true).unwrap();
+    let earliest = Utc.with_ymd_and_hms(2026, 8, 1, 10, 0, 0).unwrap();
+    let latest = Utc.with_ymd_and_hms(2026, 8, 22, 20, 36, 57).unwrap();
+    let mut first = article();
+    first.published_at = earliest;
+    first.categories = vec!["Santé".into()];
+    let mut second = article();
+    second.hash = crate::domain::ArticleHash::new("22222222222222222222222222222222").unwrap();
+    second.link = Url::parse("https://example.com/two").unwrap();
+    second.published_at = latest;
+    outbox.save(&first).unwrap();
+    outbox.save(&second).unwrap();
+
+    let all = outbox.publication_bounds("example", None).unwrap();
+    assert_eq!(all.earliest, Some(earliest));
+    assert_eq!(all.latest, Some(latest));
+
+    let news = outbox.publication_bounds("example", Some("news")).unwrap();
+    assert_eq!(news.earliest, Some(latest));
+    assert_eq!(news.latest, Some(latest));
+
+    assert!(outbox.publication_bounds("unknown", None).unwrap().is_empty());
+}

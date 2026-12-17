@@ -1,6 +1,7 @@
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
+use serde::Deserialize;
 
 use crate::{
     domain::{Article, ArticleHash, SourceId},
@@ -62,4 +63,20 @@ pub struct DeliveryIntent {
     pub source_id: SourceId,
     pub article_hash: ArticleHash,
     pub started_at: DateTime<Utc>,
+}
+
+/// Earliest and latest publication dates known for one source (and optionally
+/// one category). The ingestion API returns this shape, and the local outbox
+/// computes it from previously fetched articles when the API is unavailable.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicationBounds {
+    pub earliest: Option<DateTime<Utc>>,
+    pub latest: Option<DateTime<Utc>>,
+}
+
+impl PublicationBounds {
+    pub fn is_empty(&self) -> bool {
+        self.earliest.is_none() && self.latest.is_none()
+    }
 }
