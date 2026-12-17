@@ -10,15 +10,33 @@ import { articles, categories } from "#db/schema";
 import { normalizeCategory } from "#db/services/category-classifier";
 
 export async function getCategories(db: Database) {
+  const articleCounts = articleCountsByCategory(db);
+
   return db
     .select({
       ...getTableColumns(categories),
-      articleCount: count(articles.id),
+      articleCount: categoryArticleCount(articleCounts),
     })
     .from(categories)
-    .leftJoin(articles, eq(articles.categoryId, categories.id))
-    .groupBy(categories.id)
+    .leftJoin(articleCounts, eq(articleCounts.categoryId, categories.id))
     .orderBy(desc(categories.weight), asc(categories.name));
+}
+
+// Count articles per category before joining, so the group runs on the
+// category_id index instead of on joined category rows.
+function articleCountsByCategory(db: Database) {
+  return db
+    .select({
+      categoryId: articles.categoryId,
+      value: count().as("article_count"),
+    })
+    .from(articles)
+    .groupBy(articles.categoryId)
+    .as("article_counts");
+}
+
+function categoryArticleCount(articleCounts: ReturnType<typeof articleCountsByCategory>) {
+  return sql<number>`coalesce(${articleCounts.value}, 0)`.mapWith(Number);
 }
 
 export async function createCategory(db: Database, params: CreateCategory) {
@@ -103,6 +121,8 @@ export async function deleteCategory(db: Database, id: ID) {
 }
 
 export async function getClusteringStats(db: Database) {
+  const articleCounts = articleCountsByCategory(db);
+  const articleCount = categoryArticleCount(articleCounts);
   const [summaryRows, categoryRows, rawCandidateRows] = await Promise.all([
     db
       .select({
@@ -114,16 +134,15 @@ export async function getClusteringStats(db: Database) {
       .from(articles),
     db
       .select({
-        articleCount: count(articles.id),
+        articleCount,
         candidates: categories.candidates,
         id: categories.id,
         name: categories.name,
         slug: categories.slug,
       })
       .from(categories)
-      .leftJoin(articles, eq(articles.categoryId, categories.id))
-      .groupBy(categories.id)
-      .orderBy(desc(count(articles.id)), asc(categories.name)),
+      .leftJoin(articleCounts, eq(articleCounts.categoryId, categories.id))
+      .orderBy(desc(articleCount), asc(categories.name)),
     db.execute<{ candidate: string; count: number }>(sql`
       select trim(source_category) as candidate, count(*)::int as count
       from ${articles}

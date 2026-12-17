@@ -43,16 +43,28 @@ import { buildDateRange, buildPaginatedResult, buildPaginationState } from "#db/
 
 export async function getSources(db: Database, params: GetSourcesParams) {
   const pagination = buildPaginationState(params);
+
+  // Aggregate article counts per source before joining, so the group runs on
+  // the (source_id, ...) index instead of on wide source rows.
+  const articleCounts = db
+    .select({
+      sourceId: articles.sourceId,
+      value: count().as("article_count"),
+    })
+    .from(articles)
+    .groupBy(articles.sourceId)
+    .as("article_counts");
+  const articleCount = sql<number>`coalesce(${articleCounts.value}, 0)`.mapWith(Number);
+
   const [rows, total] = await Promise.all([
     db
       .select({
         ...getTableColumns(sources),
-        articles: count(articles.id),
+        articles: articleCount,
       })
       .from(sources)
-      .leftJoin(articles, eq(articles.sourceId, sources.id))
-      .groupBy(sources.id)
-      .orderBy(desc(count(articles.id)), asc(sources.name), asc(sources.id))
+      .leftJoin(articleCounts, eq(articleCounts.sourceId, sources.id))
+      .orderBy(desc(articleCount), asc(sources.name), asc(sources.id))
       .limit(pagination.limit)
       .offset(pagination.offset),
     db
@@ -61,15 +73,84 @@ export async function getSources(db: Database, params: GetSourcesParams) {
       .then((result) => result[0]?.value ?? 0),
   ]);
 
-  const items = await Promise.all(
-    rows.map(async (row) => ({
-      ...row,
-      coveragePercent: calculateSourceCoveragePercent(row.articles, row.estimatedArticles),
-      publications: await getSourcePublicationGraph(db, { id: row.id }),
-    })),
+  const publications = await getSourcesPublicationGraphs(
+    db,
+    rows.map((row) => row.id),
   );
+  const items = rows.map((row) => ({
+    ...row,
+    coveragePercent: calculateSourceCoveragePercent(row.articles, row.estimatedArticles),
+    publications: { items: publications.get(row.id) ?? [] },
+  }));
 
   return buildPaginatedResult(items, pagination, total);
+}
+
+/**
+ * Daily publication counts for several sources in one round trip, instead of
+ * one graph query per listed source.
+ */
+async function getSourcesPublicationGraphs(
+  db: Database,
+  ids: readonly string[],
+  dateRange?: GetPublicationsParams["range"],
+): Promise<Map<string, Publication[]>> {
+  const graphs = new Map<string, Publication[]>();
+
+  if (ids.length === 0) {
+    return graphs;
+  }
+
+  const range = buildDateRange(dateRange);
+  const sourceIds = sql`ARRAY[${sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`, `,
+  )}]::uuid[]`;
+
+  const data = await db.execute<Publication & { sourceId: string }>(sql`
+    WITH bounds AS (
+      SELECT
+        ${range.start}::timestamptz AS start_ts,
+        ${range.end}::timestamptz   AS end_ts
+    ),
+    series AS (
+      SELECT (gs)::date AS d
+      FROM bounds b,
+      LATERAL generate_series(
+        date_trunc('day', timezone(${DEFAULT_TIMEZONE}, b.start_ts)),
+        date_trunc('day', timezone(${DEFAULT_TIMEZONE}, b.end_ts)),
+        INTERVAL '1 day'
+      ) AS gs
+    ),
+    counts AS (
+      SELECT
+        a.source_id,
+        a.published_at::date AS d,
+        COUNT(*)::int        AS c
+      FROM article a, bounds b
+      WHERE a.source_id = ANY(${sourceIds})
+        AND a.published_at >= timezone(${DEFAULT_TIMEZONE}, b.start_ts)
+        AND a.published_at <= timezone(${DEFAULT_TIMEZONE}, b.end_ts)
+      GROUP BY 1, 2
+    )
+    SELECT
+      s.id::text                 AS "sourceId",
+      to_char(series.d, 'YYYY-MM-DD') AS date,
+      COALESCE(c.c, 0)           AS count
+    FROM unnest(${sourceIds}) AS s(id)
+    CROSS JOIN series
+    LEFT JOIN counts c ON c.source_id = s.id AND c.d = series.d
+    ORDER BY s.id, series.d ASC
+  `);
+
+  for (const { sourceId, ...publication } of data.rows) {
+    const items = graphs.get(sourceId) ?? [];
+
+    items.push(publication);
+    graphs.set(sourceId, items);
+  }
+
+  return graphs;
 }
 
 export async function createSource(db: Database, params: CreateSourceParams) {

@@ -140,9 +140,11 @@ export async function getArticles(db: Database, params: GetArticlesParams) {
   const pagination = buildPaginationState(params);
   const filters = buildFilters(params);
 
+  // The list never renders the full body; only the detail view needs it.
+  const { body: _body, ...listColumns } = getTableColumns(articles);
   const query = db
     .select({
-      ...getTableColumns(articles),
+      ...listColumns,
       category: {
         ...getTableColumns(categories),
       },
@@ -174,7 +176,7 @@ export async function getArticlesPublicationGraph(
   const current = buildDateRange(params.range);
   const previous = buildPreviousRange(current);
 
-  const data = await db.execute<Publication>(sql`
+  const currentQuery = db.execute<Publication>(sql`
     WITH bounds AS (
       SELECT
         ${current.start}::timestamptz AS start_ts,
@@ -206,7 +208,7 @@ export async function getArticlesPublicationGraph(
     ORDER BY s.d ASC
   `);
 
-  const [previousResult] = await db
+  const previousQuery = db
     .execute<{ count: number }>(
       sql`
       SELECT COALESCE(COUNT(*)::int, 0) AS count
@@ -217,6 +219,7 @@ export async function getArticlesPublicationGraph(
     )
     .then((res) => res.rows);
 
+  const [data, [previousResult]] = await Promise.all([currentQuery, previousQuery]);
   const currentTotal = data.rows.reduce((acc, item) => acc + item.count, 0);
   const previousTotal = previousResult?.count ?? 0;
 

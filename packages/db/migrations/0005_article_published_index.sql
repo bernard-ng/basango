@@ -1,0 +1,1 @@
+CREATE INDEX "idx_article_published_id" ON "article" USING btree ("published_at" DESC NULLS FIRST,"id" DESC NULLS FIRST);
