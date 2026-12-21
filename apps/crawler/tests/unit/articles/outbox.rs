@@ -237,5 +237,10 @@ fn publication_bounds_cover_locally_fetched_articles_of_one_source() {
     assert_eq!(news.earliest, Some(latest));
     assert_eq!(news.latest, Some(latest));
 
-    assert!(outbox.publication_bounds("unknown", None).unwrap().is_empty());
+    assert!(
+        outbox
+            .publication_bounds("unknown", None)
+            .unwrap()
+            .is_empty()
+    );
 }
