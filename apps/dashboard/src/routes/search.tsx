@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { requireAdminSession } from "#dashboard/app/auth/route-guards";
+import { breadcrumbs } from "#dashboard/app/routes/breadcrumbs";
 import {
   articleSearchParamsSchema,
   resolveArticleSearchDates,
@@ -41,4 +42,5 @@ export const Route = createFileRoute("/search")({
     meta: [{ title: "Search | Basango Dashboard" }],
   }),
   component: ArticleSearchPage,
+  staticData: { breadcrumb: breadcrumbs.content({ label: "Search" }) },
 });

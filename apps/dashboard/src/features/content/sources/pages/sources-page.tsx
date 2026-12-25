@@ -1,18 +1,24 @@
 import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
-import { buttonVariants } from "@basango/ui/components/button";
+import { EmptyState } from "@basango/ui/components/empty-state";
+import { ListFooter } from "@basango/ui/components/list-footer";
+import { ListPage } from "@basango/ui/components/list-page";
+import { PageHeader } from "@basango/ui/components/page-header";
+import {
+  PageToolbar,
+  PageToolbarActions,
+  ToolbarIconButton,
+} from "@basango/ui/components/page-toolbar";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, RssIcon } from "lucide-react";
 import { useState } from "react";
 
-import { PageLayout } from "#dashboard/app/components/page-layout";
 import { useTRPC } from "#dashboard/app/trpc/client";
-import { OffsetPagination } from "#dashboard/features/content/shared/components/offset-pagination";
 
-import { SourceCard } from "../components/source-card";
+import { SourceCard, SourceCardSkeleton } from "../components/source-card";
 import { SourceCreateDialog } from "../dialogs/source-create-dialog";
 
-const SOURCE_PAGE_SIZE = 6;
+const SOURCE_PAGE_SIZE = 9;
 
 export function SourcesPage() {
   const trpc = useTRPC();
@@ -24,16 +30,20 @@ export function SourcesPage() {
   const pagination = sources.data?.meta;
 
   return (
-    <PageLayout
-      actions={
-        <Link className={buttonVariants()} search={{ createSource: true }} to="/sources">
-          <PlusIcon data-icon="inline-start" />
-          Add source
-        </Link>
-      }
-      description="Manage the publications Basango monitors and ingests."
-      title="Sources"
-    >
+    <ListPage>
+      <PageToolbar>
+        <PageToolbarActions>
+          <ToolbarIconButton
+            label="Add source"
+            nativeButton={false}
+            render={<Link search={{ createSource: true }} to="/sources" />}
+          >
+            <PlusIcon />
+          </ToolbarIconButton>
+        </PageToolbarActions>
+      </PageToolbar>
+      <PageHeader description="The publications Basango monitors and collects." title="Sources" />
+
       {sources.isError ? (
         <Alert variant="destructive">
           <AlertTitle>Unable to load sources</AlertTitle>
@@ -41,26 +51,34 @@ export function SourcesPage() {
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {sources.data?.items.map((source) => (
-          <Link key={source.id} params={{ id: source.id }} search={{}} to="/sources/$id">
-            <SourceCard source={source} />
-          </Link>
-        ))}
+      {sources.data?.items.length === 0 ? (
+        <EmptyState
+          description="Add a publication to start collecting its articles."
+          icon={<RssIcon />}
+          title="No sources"
+        />
+      ) : null}
+
+      <div className="grid gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+        {sources.isPending
+          ? Array.from({ length: SOURCE_PAGE_SIZE }, (_, index) => (
+              <SourceCardSkeleton key={index} />
+            ))
+          : sources.data?.items.map((source) => <SourceCard key={source.id} source={source} />)}
       </div>
 
-      {pagination ? (
-        <OffsetPagination
-          currentPage={pagination.current}
+      {pagination && pagination.total > 0 ? (
+        <ListFooter
           isFetching={sources.isFetching}
-          itemLabel="source"
           onPageChange={setPage}
+          page={pagination.current}
           pageCount={pagination.pages}
+          pageSize={SOURCE_PAGE_SIZE}
           total={pagination.total}
         />
       ) : null}
 
       <SourceCreateDialog />
-    </PageLayout>
+    </ListPage>
   );
 }

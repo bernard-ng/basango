@@ -1,110 +1,63 @@
-import { buttonVariants } from "@basango/ui/components/button";
-import { cn } from "@basango/ui/lib/utils";
-import type { VariantProps } from "class-variance-authority";
-import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
-import * as React from "react";
+import { MoreHorizontalIcon } from "lucide-react";
+import type { ComponentProps } from "react";
 
-function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+import { cn } from "../lib/utils";
+import { Button } from "./button";
+
+type PaginationProps = Omit<ComponentProps<"nav">, "aria-label"> & { label: string };
+
+type PaginationLinkProps = Pick<
+  ComponentProps<typeof Button>,
+  "aria-label" | "children" | "rel" | "render"
+> & {
+  isActive?: boolean;
+};
+
+/** The pages of a list that a search engine reads, one link each. A list for a reader alone uses `PaginationControls`. */
+export function Pagination({ className, label, ...props }: PaginationProps) {
   return (
     <nav
-      aria-label="pagination"
-      className={cn("mx-auto flex w-full justify-center", className)}
-      data-slot="pagination"
+      aria-label={label}
+      className={cn("flex w-full flex-col items-center gap-2", className)}
       {...props}
     />
   );
 }
 
-function PaginationContent({ className, ...props }: React.ComponentProps<"ul">) {
+export function PaginationContent({ className, ...props }: ComponentProps<"ul">) {
   return (
     <ul
-      className={cn("flex items-center gap-0.5", className)}
-      data-slot="pagination-content"
+      className={cn("flex flex-wrap items-center justify-center gap-0.5", className)}
       {...props}
     />
   );
 }
 
-function PaginationItem({ ...props }: React.ComponentProps<"li">) {
-  return <li data-slot="pagination-item" {...props} />;
+export function PaginationItem(props: ComponentProps<"li">) {
+  return <li {...props} />;
 }
 
-type PaginationLinkProps = {
-  isActive?: boolean;
-} & Pick<VariantProps<typeof buttonVariants>, "size"> &
-  React.ComponentProps<"a">;
-
-function PaginationLink({ className, isActive, size = "icon", ...props }: PaginationLinkProps) {
+/** `render` is the router link to the page. */
+export function PaginationLink({ isActive = false, ...props }: PaginationLinkProps) {
   return (
-    <a
+    <Button
       aria-current={isActive ? "page" : undefined}
-      className={cn(buttonVariants({ size, variant: isActive ? "outline" : "ghost" }), className)}
-      data-active={isActive}
-      data-slot="pagination-link"
+      className={cn("min-w-7 tabular-nums", !isActive && "text-muted-foreground")}
+      nativeButton={false}
+      size="sm"
+      variant={isActive ? "secondary" : "ghost"}
       {...props}
     />
   );
 }
 
-function PaginationPrevious({
-  className,
-  text = "Previous",
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
-  return (
-    <PaginationLink
-      aria-label="Go to previous page"
-      className={cn("pl-1.5!", className)}
-      size="default"
-      {...props}
-    >
-      <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
-    </PaginationLink>
-  );
-}
-
-function PaginationNext({
-  className,
-  text = "Next",
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
-  return (
-    <PaginationLink
-      aria-label="Go to next page"
-      className={cn("pr-1.5!", className)}
-      size="default"
-      {...props}
-    >
-      <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" />
-    </PaginationLink>
-  );
-}
-
-function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">) {
+export function PaginationEllipsis() {
   return (
     <span
-      aria-hidden
-      className={cn(
-        "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      data-slot="pagination-ellipsis"
-      {...props}
+      aria-hidden="true"
+      className="flex size-7 items-center justify-center text-muted-foreground"
     >
-      <MoreHorizontalIcon />
-      <span className="sr-only">More pages</span>
+      <MoreHorizontalIcon className="size-4" />
     </span>
   );
 }
-
-export {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-};

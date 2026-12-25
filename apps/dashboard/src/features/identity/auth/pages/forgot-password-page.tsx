@@ -1,10 +1,11 @@
-import { AuthPageLayout } from "../components/auth-page-layout";
+import { AuthLayout } from "#dashboard/app/components/auth-layout";
+
 import { ForgotPasswordForm } from "../components/forgot-password-form";
 
 export function ForgotPasswordPage() {
   return (
-    <AuthPageLayout>
+    <AuthLayout>
       <ForgotPasswordForm />
-    </AuthPageLayout>
+    </AuthLayout>
   );
 }

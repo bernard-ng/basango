@@ -1,4 +1,5 @@
-import { AuthPageLayout } from "../components/auth-page-layout";
+import { AuthLayout } from "#dashboard/app/components/auth-layout";
+
 import { ResetPasswordForm } from "../components/reset-password-form";
 
 type ResetPasswordPageProps = {
@@ -7,8 +8,8 @@ type ResetPasswordPageProps = {
 
 export function ResetPasswordPage({ token }: ResetPasswordPageProps) {
   return (
-    <AuthPageLayout>
+    <AuthLayout>
       <ResetPasswordForm token={token} />
-    </AuthPageLayout>
+    </AuthLayout>
   );
 }

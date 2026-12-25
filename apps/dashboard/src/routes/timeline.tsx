@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { requireAdminSession } from "#dashboard/app/auth/route-guards";
+import { breadcrumbs } from "#dashboard/app/routes/breadcrumbs";
 import { CrawlHistoryPage } from "#dashboard/features/ingestion/history/pages/crawl-history-page";
 
 export const Route = createFileRoute("/timeline")({
@@ -17,4 +18,5 @@ export const Route = createFileRoute("/timeline")({
     meta: [{ title: "Timeline | Basango" }],
   }),
   component: CrawlHistoryPage,
+  staticData: { breadcrumb: breadcrumbs.system({ label: "Timeline" }) },
 });

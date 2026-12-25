@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@basango/ui/components/dialog";
@@ -25,6 +26,7 @@ import { useZodForm } from "#dashboard/app/hooks/use-zod-form";
 
 import { createManagedUser, managedUsersQueryKey } from "../managed-users";
 import { type CreateUserFormValues, createUserFormSchema } from "../user-form-schema";
+import { userRoleLabels } from "../user-role";
 
 type UserCreateDialogProps = {
   onOpenChange: (open: boolean) => void;
@@ -118,6 +120,7 @@ export function UserCreateDialog({ onOpenChange, open }: UserCreateDialogProps) 
                   <FieldLabel htmlFor={field.name}>Role</FieldLabel>
                   <Select
                     disabled={createUser.isPending}
+                    items={userRoleLabels}
                     onValueChange={field.onChange}
                     value={field.value}
                   >
@@ -125,8 +128,8 @@ export function UserCreateDialog({ onOpenChange, open }: UserCreateDialogProps) 
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="user">User</SelectItem>
-                      <SelectItem value="admin">Administrator</SelectItem>
+                      <SelectItem value="user">{userRoleLabels.user}</SelectItem>
+                      <SelectItem value="admin">{userRoleLabels.admin}</SelectItem>
                     </SelectContent>
                   </Select>
                   {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
@@ -170,9 +173,11 @@ export function UserCreateDialog({ onOpenChange, open }: UserCreateDialogProps) 
               )}
             />
           </FieldGroup>
-          <SubmitButton className="w-full" isSubmitting={createUser.isPending} type="submit">
-            Create user
-          </SubmitButton>
+          <DialogFooter>
+            <SubmitButton isSubmitting={createUser.isPending} type="submit">
+              Create user
+            </SubmitButton>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

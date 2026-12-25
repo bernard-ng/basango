@@ -2,8 +2,9 @@
 
 import type { RouterOutputs } from "@basango/api/trpc/routers/_app";
 import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
-
-import { OffsetPagination } from "#dashboard/features/content/shared/components/offset-pagination";
+import { EmptyState } from "@basango/ui/components/empty-state";
+import { ListFooter } from "@basango/ui/components/list-footer";
+import { NewspaperIcon } from "lucide-react";
 
 import { ArticleCard, ArticleCardSkeleton } from "./article-card";
 
@@ -17,12 +18,15 @@ type ArticleGridProps = {
   isFetching: boolean;
   isPending: boolean;
   onPageChange: (page: number) => void;
+  pageSize: number;
   pagination?: {
     current: number;
     pages: number;
     total: number;
   };
 };
+
+const gridClassName = "grid gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-3 @6xl/main:grid-cols-4";
 
 export function ArticleGrid({
   articles,
@@ -32,44 +36,48 @@ export function ArticleGrid({
   isFetching,
   isPending,
   onPageChange,
+  pageSize,
   pagination,
 }: ArticleGridProps) {
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>Unable to load articles</AlertTitle>
+        <AlertDescription>
+          {error?.message ?? "An unexpected error occurred while fetching articles."}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (isPending) {
+    return (
+      <div aria-busy="true" className={gridClassName}>
+        {Array.from({ length: 8 }).map((_, index) => (
+          <ArticleCardSkeleton key={index} />
+        ))}
+      </div>
+    );
+  }
+
+  if (articles.length === 0) {
+    return <EmptyState description={emptyMessage} icon={<NewspaperIcon />} title="No articles" />;
+  }
+
   return (
-    <div className="space-y-4">
-      {isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Unable to load articles</AlertTitle>
-          <AlertDescription>
-            {error?.message ?? "An unexpected error occurred while fetching articles."}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {isPending ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <ArticleCardSkeleton key={index} />
-          ))}
-        </div>
-      ) : articles.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {articles.map((article) => (
-            <ArticleCard article={article} key={article.id} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-lg border border-dashed px-6 py-12 text-center text-muted-foreground text-sm">
-          {emptyMessage}
-        </div>
-      )}
-
+    <div className="flex flex-col gap-4">
+      <div className={gridClassName}>
+        {articles.map((article) => (
+          <ArticleCard article={article} key={article.id} />
+        ))}
+      </div>
       {pagination ? (
-        <OffsetPagination
-          currentPage={pagination.current}
+        <ListFooter
           isFetching={isFetching}
-          itemLabel="article"
           onPageChange={onPageChange}
+          page={pagination.current}
           pageCount={pagination.pages}
+          pageSize={pageSize}
           total={pagination.total}
         />
       ) : null}

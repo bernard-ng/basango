@@ -1,5 +1,5 @@
 import { Skeleton } from "../skeleton";
-import { TableBody, TableCell, TableRow } from "../table";
+import { DataTableBody, DataTableCell, DataTableRow } from "./data-table-parts";
 
 type DataTableRowsSkeletonProps = {
   columns: number;
@@ -8,16 +8,16 @@ type DataTableRowsSkeletonProps = {
 
 export function DataTableRowsSkeleton({ columns, rows = 10 }: DataTableRowsSkeletonProps) {
   return (
-    <TableBody>
+    <DataTableBody>
       {Array.from({ length: rows }).map((_, rowIndex) => (
-        <TableRow key={rowIndex}>
+        <DataTableRow key={rowIndex}>
           {Array.from({ length: columns }).map((_, cellIndex) => (
-            <TableCell key={cellIndex}>
+            <DataTableCell key={cellIndex}>
               <Skeleton className="h-7 w-full" />
-            </TableCell>
+            </DataTableCell>
           ))}
-        </TableRow>
+        </DataTableRow>
       ))}
-    </TableBody>
+    </DataTableBody>
   );
 }

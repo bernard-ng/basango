@@ -1,10 +1,9 @@
 "use client";
 
 import { loginSchema } from "@basango/domain/models";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@basango/ui/components/field";
+import { Field, FieldError, FieldLabel } from "@basango/ui/components/field";
 import { Input } from "@basango/ui/components/input";
 import { SubmitButton } from "@basango/ui/components/submit-button";
-import { cn } from "@basango/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Controller } from "react-hook-form";
@@ -14,15 +13,15 @@ import { z } from "zod";
 import { authClient, hasAdminRole } from "#dashboard/app/auth/auth-client";
 import { useZodForm } from "#dashboard/app/hooks/use-zod-form";
 
-import { AuthPanel } from "./auth-page-layout";
+import { AuthFieldGroup, AuthPanel } from "./auth-panel";
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-type LoginFormProps = React.ComponentProps<"form"> & {
+type LoginFormProps = {
   returnTo?: string;
 };
 
-export function LoginForm({ className, returnTo, ...props }: LoginFormProps) {
+export function LoginForm({ returnTo }: LoginFormProps) {
   const router = useRouter();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -64,16 +63,9 @@ export function LoginForm({ className, returnTo, ...props }: LoginFormProps) {
   const handleSubmit = (values: LoginValues) => mutation.mutate(values);
 
   return (
-    <AuthPanel
-      description="Enter your email below to log in to your account."
-      title="Basango Dashboard"
-    >
-      <form
-        className={cn("flex flex-col gap-6", className)}
-        onSubmit={form.handleSubmit(handleSubmit)}
-        {...props}
-      >
-        <FieldGroup>
+    <AuthPanel description="Use the account your administrator gave you." title="Log in to Basango">
+      <form onSubmit={form.handleSubmit(handleSubmit)}>
+        <AuthFieldGroup>
           <Controller
             control={form.control}
             name="email"
@@ -84,7 +76,6 @@ export function LoginForm({ className, returnTo, ...props }: LoginFormProps) {
                   {...field}
                   aria-invalid={fieldState.invalid}
                   autoComplete="email"
-                  className="h-11 px-3"
                   disabled={mutation.isPending}
                   id={field.name}
                   placeholder="m@example.com"
@@ -103,7 +94,7 @@ export function LoginForm({ className, returnTo, ...props }: LoginFormProps) {
                 <div className="flex items-center">
                   <FieldLabel htmlFor={field.name}>Password</FieldLabel>
                   <Link
-                    className="ml-auto text-sm underline-offset-4 hover:underline"
+                    className="ml-auto text-muted-foreground text-xs underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
                     to="/forgot-password"
                   >
                     Forgot your password?
@@ -113,7 +104,6 @@ export function LoginForm({ className, returnTo, ...props }: LoginFormProps) {
                   {...field}
                   aria-invalid={fieldState.invalid}
                   autoComplete="current-password"
-                  className="h-11 px-3"
                   disabled={mutation.isPending}
                   id={field.name}
                   type="password"
@@ -123,14 +113,8 @@ export function LoginForm({ className, returnTo, ...props }: LoginFormProps) {
             )}
           />
 
-          <SubmitButton
-            className="min-h-11 w-full px-4"
-            isSubmitting={mutation.isPending}
-            type="submit"
-          >
-            Login
-          </SubmitButton>
-        </FieldGroup>
+          <SubmitButton isSubmitting={mutation.isPending}>Log in</SubmitButton>
+        </AuthFieldGroup>
       </form>
     </AuthPanel>
   );

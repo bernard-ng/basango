@@ -1,12 +1,17 @@
 "use client";
 
-import { DataTable, DataTableToolbar } from "@basango/ui/components/data-table";
+import { DataTable } from "@basango/ui/components/data-table";
+import { TableToolbar } from "@basango/ui/components/table-toolbar/table-toolbar";
 import { useTableStore } from "@basango/ui/stores/table-store";
-import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
 import { type ManagedCategory, createCategoriesColumns } from "./categories-columns";
 import type { CategoryRowAction } from "./category-row-actions";
+
+const initialState = {
+  pagination: { pageIndex: 0, pageSize: 10 },
+  sorting: [{ desc: true, id: "weight" }],
+};
 
 const TABLE_ID = "content.categories";
 
@@ -17,14 +22,8 @@ type CategoriesTableProps = {
 };
 
 export function CategoriesTable({ categories, isLoading, onAction }: CategoriesTableProps) {
-  const store = useTableStore(TABLE_ID, {
-    pagination: { pageIndex: 0, pageSize: 10 },
-    sorting: [{ desc: true, id: "weight" }],
-  });
-  const columns = useMemo<ColumnDef<ManagedCategory>[]>(
-    () => createCategoriesColumns({ onAction }),
-    [onAction],
-  );
+  const store = useTableStore(TABLE_ID, initialState);
+  const columns = useMemo(() => createCategoriesColumns({ onAction }), [onAction]);
   const filteredCategories = filterCategories(categories, store.globalFilter);
   const sortedCategories = sortCategories(filteredCategories, store.sorting[0]);
   const pageCount = Math.max(1, Math.ceil(sortedCategories.length / store.pagination.pageSize));
@@ -39,17 +38,13 @@ export function CategoriesTable({ categories, isLoading, onAction }: CategoriesT
       emptyDescription="Try another search or create a category."
       emptyTitle="No categories found"
       getRowId={(category) => category.id}
-      height="h-[34rem]"
+      initialState={initialState}
       loading={isLoading}
       pageCount={pageCount}
       rowCount={sortedCategories.length}
       tableId={TABLE_ID}
-      toolbar={({ store: tableStore, table }) => (
-        <DataTableToolbar
-          filterPlaceholder="Search categories or candidate labels…"
-          store={tableStore}
-          table={table}
-        />
+      toolbar={(toolbar) => (
+        <TableToolbar {...toolbar} searchPlaceholder="Search categories or candidate labels" />
       )}
     />
   );

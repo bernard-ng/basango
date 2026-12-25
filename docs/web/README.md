@@ -146,6 +146,34 @@ dashboard copy in the UI package.
 React Native components remain in `apps/mobile` unless a future native-specific package has multiple consumers. Share
 platform-neutral schemas and pure logic across web and mobile, not DOM components.
 
+### Dashboard theme
+
+The dashboard uses a dense, neutral interface: a gray window that holds the sidebar, one rounded panel for the page,
+13px text, pill and circle controls, and color kept for state. The tokens live in
+`packages/ui/src/styles/globals.css`, for the light theme and the dark one. Use the tokens (`bg-card`,
+`text-muted-foreground`, `success`, `warning`, `danger`, `info`, `chart-*`) and never a raw palette color in a feature.
+A state is a `StatusDot` with a tone, not a colored badge.
+
+`AppShell`, `AppSidebar`, and `AppShellContent` in `@basango/ui` draw the frame. `apps/dashboard/src/app/components`
+owns its content: the navigation, the account menu, and the header. The header reads its breadcrumbs from the
+`staticData` of the matched routes, and a details page names its last breadcrumb with `usePageLabel`.
+
+Compose a page from one of these layouts:
+
+| Page | Layout |
+| --- | --- |
+| Figures, cards, or a list below them | `ListPage` with `PageHeader`; `MetricStrip` and `ChartCard` for figures |
+| One table | `TablePage`, whose table brings its own `TableToolbar` |
+| One record | `PanelPage`, with its properties in `PropertyPanel` and its sections in a `PillGroup` |
+| Signed out | `AuthLayout` from the dashboard |
+
+`PageToolbar` is the second bar of a page: views and sections on the left, `ToolbarIconButton` actions on the right.
+A component deeper in the page adds its own controls to that bar with `PageActions`.
+
+Tables sit on the page without a frame. `DataTable` takes server-side rows and the `initialState` its table store
+starts from. `TableToolbar` adds the search, `views` (one state as pills), `facets` (the filter menu), the display
+menu, and the actions of the selected rows (`BulkActionButton`).
+
 ## Verification
 
 Run commands from the repository root:

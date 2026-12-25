@@ -1,8 +1,10 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@basango/ui/components/avatar";
-import { Badge } from "@basango/ui/components/badge";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@basango/ui/components/data-table";
+import { StackedCell } from "@basango/ui/components/stacked-cell";
+import { StatusDot } from "@basango/ui/components/status-dot";
+import { fillColumn } from "@basango/ui/lib/column-meta";
 
 import type { ManagedUser } from "../managed-users";
+import { userRole, userRoleLabels } from "../user-role";
 import { type UserRowAction, UserRowActions } from "./user-row-actions";
 
 const dateFormatter = new Intl.DateTimeFormat("en", {
@@ -17,40 +19,27 @@ type CreateUsersColumnsOptions = {
 export function createUsersColumns({
   currentUserId,
   onAction,
-}: CreateUsersColumnsOptions): ColumnDef<ManagedUser>[] {
+}: CreateUsersColumnsOptions): DataTableColumnDef<ManagedUser>[] {
   return [
     {
       accessorKey: "name",
-      cell: ({ row }) => {
-        const isCurrentUser = row.original.id === currentUserId;
-
-        return (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-9">
-              <AvatarImage alt="" src={row.original.image ?? undefined} />
-              <AvatarFallback>{getInitials(row.original.name)}</AvatarFallback>
-            </Avatar>
-            <div className="grid min-w-0 gap-0.5">
-              <div className="flex items-center gap-2">
-                <span className="truncate font-medium">{row.original.name}</span>
-                {isCurrentUser ? <Badge variant="outline">You</Badge> : null}
-              </div>
-              <span className="truncate text-xs text-muted-foreground">{row.original.email}</span>
-            </div>
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <StackedCell caption={row.original.email}>
+          <span className="font-medium">
+            {row.original.name}
+            {row.original.id === currentUserId ? (
+              <span className="font-normal text-muted-foreground"> (you)</span>
+            ) : null}
+          </span>
+        </StackedCell>
+      ),
+      enableHiding: false,
       header: "User",
+      meta: fillColumn,
     },
     {
       accessorKey: "role",
-      cell: ({ row }) => {
-        const isAdmin = row.original.role?.split(",").includes("admin");
-
-        return (
-          <Badge variant={isAdmin ? "default" : "secondary"}>{isAdmin ? "Admin" : "User"}</Badge>
-        );
-      },
+      cell: ({ row }) => userRoleLabels[userRole(row.original)],
       enableSorting: false,
       header: "Role",
     },
@@ -64,7 +53,7 @@ export function createUsersColumns({
       accessorKey: "createdAt",
       cell: ({ row }) => (
         <time
-          className="text-muted-foreground"
+          className="text-muted-foreground text-xs"
           dateTime={new Date(row.original.createdAt).toISOString()}
         >
           {dateFormatter.format(new Date(row.original.createdAt))}
@@ -82,7 +71,7 @@ export function createUsersColumns({
       ),
       enableHiding: false,
       enableSorting: false,
-      header: () => <span className="sr-only">Actions</span>,
+      header: "",
       id: "actions",
     },
   ];
@@ -90,31 +79,20 @@ export function createUsersColumns({
 
 function AccountStatus({ user }: { user: ManagedUser }) {
   if (!user.banned) {
-    return <Badge variant="secondary">Active</Badge>;
+    return <StatusDot tone="success">Active</StatusDot>;
   }
 
   const expiresAt = user.banExpires ? new Date(user.banExpires) : undefined;
   const isExpired = expiresAt ? expiresAt.getTime() <= Date.now() : false;
 
   return (
-    <div className="grid gap-1">
-      <Badge variant={isExpired ? "outline" : "destructive"}>
+    <span className="flex max-w-56 items-center gap-2" title={user.banReason ?? undefined}>
+      <StatusDot tone={isExpired ? "neutral" : "danger"}>
         {isExpired ? "Ban expired" : "Banned"}
-      </Badge>
+      </StatusDot>
       {user.banReason ? (
-        <span className="max-w-48 truncate text-xs text-muted-foreground" title={user.banReason}>
-          {user.banReason}
-        </span>
+        <span className="truncate text-muted-foreground text-xs">{user.banReason}</span>
       ) : null}
-    </div>
+    </span>
   );
-}
-
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
 }

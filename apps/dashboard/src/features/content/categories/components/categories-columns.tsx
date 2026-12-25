@@ -1,6 +1,7 @@
 import type { RouterOutputs } from "@basango/api/trpc/routers/_app";
-import { Badge } from "@basango/ui/components/badge";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@basango/ui/components/data-table";
+import { StackedCell } from "@basango/ui/components/stacked-cell";
+import { endAlignedColumn, halfColumn } from "@basango/ui/lib/column-meta";
 
 import { formatNumber } from "#dashboard/app/utils/formatters";
 
@@ -14,51 +15,46 @@ type CreateCategoriesColumnsOptions = {
 
 export function createCategoriesColumns({
   onAction,
-}: CreateCategoriesColumnsOptions): ColumnDef<ManagedCategory>[] {
+}: CreateCategoriesColumnsOptions): DataTableColumnDef<ManagedCategory>[] {
   return [
     {
       accessorKey: "name",
       cell: ({ row }) => (
-        <div className="grid min-w-48 gap-0.5">
-          <span className="truncate font-medium">{row.original.name}</span>
-          <span className="text-muted-foreground truncate font-mono text-xs">
-            {row.original.slug}
-          </span>
-        </div>
+        <StackedCell caption={row.original.slug}>
+          <span className="font-medium">{row.original.name}</span>
+        </StackedCell>
       ),
+      enableHiding: false,
       header: "Category",
+      meta: halfColumn,
     },
     {
       accessorKey: "candidates",
       cell: ({ row }) => (
-        <div className="flex min-w-64 max-w-xl flex-wrap gap-1.5">
-          {row.original.candidates.map((candidate) => (
-            <Badge key={candidate} variant="secondary">
-              {candidate}
-            </Badge>
-          ))}
-        </div>
+        <span className="block truncate" title={row.original.candidates.join(", ")}>
+          {row.original.candidates.join(", ")}
+        </span>
       ),
       enableSorting: false,
       header: "Candidate labels",
+      meta: halfColumn,
     },
     {
       accessorKey: "weight",
-      cell: ({ row }) => <span className="tabular-nums">{row.original.weight}</span>,
       header: "Weight",
+      meta: endAlignedColumn,
     },
     {
       accessorKey: "articleCount",
-      cell: ({ row }) => (
-        <span className="tabular-nums">{formatNumber(row.original.articleCount)}</span>
-      ),
+      cell: ({ row }) => formatNumber(row.original.articleCount),
       header: "Assigned",
+      meta: endAlignedColumn,
     },
     {
       cell: ({ row }) => <CategoryRowActions category={row.original} onAction={onAction} />,
       enableHiding: false,
       enableSorting: false,
-      header: () => <span className="sr-only">Actions</span>,
+      header: "",
       id: "actions",
     },
   ];

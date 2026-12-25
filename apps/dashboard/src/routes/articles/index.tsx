@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { requireAdminSession } from "#dashboard/app/auth/route-guards";
+import { breadcrumbs } from "#dashboard/app/routes/breadcrumbs";
 import { ArticlesPage } from "#dashboard/features/content/articles/pages/articles-page";
 
 export const Route = createFileRoute("/articles/")({
@@ -15,4 +16,5 @@ export const Route = createFileRoute("/articles/")({
     meta: [{ title: "Articles | Basango Dashboard" }],
   }),
   component: ArticlesPage,
+  staticData: { breadcrumb: breadcrumbs.content({ label: "Articles" }) },
 });

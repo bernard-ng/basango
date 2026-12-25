@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { requireAdminSession } from "#dashboard/app/auth/route-guards";
+import { breadcrumbs } from "#dashboard/app/routes/breadcrumbs";
 import { IngestionOperationsPage } from "#dashboard/features/ingestion/operations/pages/ingestion-operations-page";
 
 export const Route = createFileRoute("/ingestion")({
@@ -26,4 +27,5 @@ export const Route = createFileRoute("/ingestion")({
     meta: [{ title: "Ingestion | Basango" }],
   }),
   component: IngestionOperationsPage,
+  staticData: { breadcrumb: breadcrumbs.system({ label: "Ingestion" }) },
 });

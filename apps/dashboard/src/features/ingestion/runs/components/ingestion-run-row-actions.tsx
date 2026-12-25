@@ -66,7 +66,7 @@ export function IngestionRunRowActions({ run }: IngestionRunRowActionsProps) {
           <MoreHorizontalIcon />
           <span className="sr-only">Actions for run {run.id}</span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem
             onClick={() => navigate({ params: { runId: run.id }, to: "/runs/$runId" })}
           >

@@ -1,6 +1,7 @@
 "use client";
 
 import { createSourceSchema } from "@basango/domain/models";
+import { DialogFooter } from "@basango/ui/components/dialog";
 import {
   Field,
   FieldDescription,
@@ -178,9 +179,11 @@ export function SourceForm({ onSuccess }: SourceFormProps) {
         />
       </FieldGroup>
 
-      <SubmitButton className="w-full" isSubmitting={mutation.isPending} type="submit">
-        Create source
-      </SubmitButton>
+      <DialogFooter>
+        <SubmitButton isSubmitting={mutation.isPending} type="submit">
+          Create source
+        </SubmitButton>
+      </DialogFooter>
     </form>
   );
 }

@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@basango/ui/components/dialog";
@@ -25,6 +26,7 @@ import { useZodForm } from "#dashboard/app/hooks/use-zod-form";
 
 import { type ManagedUser, managedUsersQueryKey, updateManagedUser } from "../managed-users";
 import { type EditUserFormValues, editUserFormSchema } from "../user-form-schema";
+import { userRole, userRoleLabels } from "../user-role";
 
 type UserEditDialogProps = {
   isCurrentUser: boolean;
@@ -39,7 +41,7 @@ export function UserEditDialog({ isCurrentUser, onOpenChange, open, user }: User
     defaultValues: {
       email: user.email,
       name: user.name,
-      role: user.role?.split(",").includes("admin") ? "admin" : "user",
+      role: userRole(user),
     },
   });
   const updateUser = useMutation({
@@ -97,6 +99,7 @@ export function UserEditDialog({ isCurrentUser, onOpenChange, open, user }: User
                   <FieldLabel htmlFor={field.name}>Role</FieldLabel>
                   <Select
                     disabled={isCurrentUser || updateUser.isPending}
+                    items={userRoleLabels}
                     onValueChange={field.onChange}
                     value={field.value}
                   >
@@ -104,8 +107,8 @@ export function UserEditDialog({ isCurrentUser, onOpenChange, open, user }: User
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="user">User</SelectItem>
-                      <SelectItem value="admin">Administrator</SelectItem>
+                      <SelectItem value="user">{userRoleLabels.user}</SelectItem>
+                      <SelectItem value="admin">{userRoleLabels.admin}</SelectItem>
                     </SelectContent>
                   </Select>
                   {isCurrentUser ? (
@@ -118,9 +121,11 @@ export function UserEditDialog({ isCurrentUser, onOpenChange, open, user }: User
               )}
             />
           </FieldGroup>
-          <SubmitButton className="w-full" isSubmitting={updateUser.isPending} type="submit">
-            Save changes
-          </SubmitButton>
+          <DialogFooter>
+            <SubmitButton isSubmitting={updateUser.isPending} type="submit">
+              Save changes
+            </SubmitButton>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

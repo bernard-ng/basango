@@ -13,12 +13,12 @@ export function createRunDetailsModel(details: IngestionRunDetails): RunDetailsM
 
   return {
     pipelineData: [
-      { color: "var(--chart-1)", stage: "Discovered", value: run.articlesDiscovered },
-      { color: "var(--chart-4)", stage: "Processed", value: run.articlesProcessed ?? 0 },
-      { color: "var(--chart-2)", stage: "Persisted", value: run.articlesPersisted },
-      { color: "var(--muted-foreground)", stage: "Skipped", value: run.articlesSkipped ?? 0 },
-      { color: "var(--chart-3)", stage: "Delivered", value: run.articlesDelivered },
-      { color: "var(--destructive)", stage: "Failed", value: run.articlesFailed },
+      { stage: "Discovered", value: run.articlesDiscovered },
+      { stage: "Processed", value: run.articlesProcessed ?? 0 },
+      { stage: "Persisted", value: run.articlesPersisted },
+      { stage: "Skipped", value: run.articlesSkipped ?? 0 },
+      { stage: "Delivered", value: run.articlesDelivered },
+      { stage: "Failed", value: run.articlesFailed },
     ],
     throughputSeries: details.throughput.map((point) => ({
       delivered: point.articlesDelivered,

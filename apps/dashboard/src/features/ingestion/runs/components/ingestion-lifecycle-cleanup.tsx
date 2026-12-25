@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@basango/ui/components/alert-dialog";
-import { Button } from "@basango/ui/components/button";
+import { ToolbarIconButton } from "@basango/ui/components/page-toolbar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -57,16 +57,15 @@ export function IngestionLifecycleCleanup({ onCleaned }: IngestionLifecycleClean
 
   return (
     <>
-      <Button
+      <ToolbarIconButton
+        className="hover:text-danger-strong"
         disabled={resetLifecycle.isPending}
+        label="Clean monitoring data"
         onClick={() => setIsOpen(true)}
-        size="sm"
         type="button"
-        variant="destructive"
       >
         <Trash2Icon />
-        Clean
-      </Button>
+      </ToolbarIconButton>
       <AlertDialog
         onOpenChange={(open) => {
           if (!resetLifecycle.isPending) {

@@ -1,13 +1,10 @@
 "use client";
 
 import { requestPasswordResetSchema } from "@basango/domain/models";
-import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
-import { Button, buttonVariants } from "@basango/ui/components/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@basango/ui/components/field";
+import { Field, FieldError, FieldLabel } from "@basango/ui/components/field";
 import { Input } from "@basango/ui/components/input";
 import { SubmitButton } from "@basango/ui/components/submit-button";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2Icon } from "lucide-react";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
@@ -16,7 +13,13 @@ import { authClient } from "#dashboard/app/auth/auth-client";
 import { getUrl } from "#dashboard/app/environment";
 import { useZodForm } from "#dashboard/app/hooks/use-zod-form";
 
-import { AuthPanel } from "./auth-page-layout";
+import {
+  AuthFieldGroup,
+  AuthPanel,
+  AuthStatus,
+  AuthStatusAction,
+  AuthTextButton,
+} from "./auth-panel";
 
 export function ForgotPasswordForm() {
   const [isPending, setIsPending] = useState(false);
@@ -51,24 +54,16 @@ export function ForgotPasswordForm() {
 
   if (isSubmitted) {
     return (
-      <AuthPanel
-        description="If an account matches that address, we sent a password reset link."
+      <AuthStatus
+        description="If an account matches that address, we sent it a password reset link. It expires in 30 minutes. Check your spam folder if it does not arrive."
+        status="sent"
         title="Check your email"
       >
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>Request received</AlertTitle>
-          <AlertDescription>
-            The link expires in 30 minutes. Check your spam folder if it does not arrive.
-          </AlertDescription>
-        </Alert>
-        <Link className={buttonVariants({ className: "min-h-11 w-full" })} to="/login">
-          Back to login
-        </Link>
-        <Button onClick={() => setIsSubmitted(false)} type="button" variant="ghost">
+        <AuthStatusAction render={<Link to="/login" />}>Back to login</AuthStatusAction>
+        <AuthTextButton onClick={() => setIsSubmitted(false)} type="button">
           Try another email
-        </Button>
-      </AuthPanel>
+        </AuthTextButton>
+      </AuthStatus>
     );
   }
 
@@ -78,7 +73,7 @@ export function ForgotPasswordForm() {
       title="Forgot your password?"
     >
       <form onSubmit={form.handleSubmit(handleSubmit)}>
-        <FieldGroup>
+        <AuthFieldGroup>
           <Controller
             control={form.control}
             name="email"
@@ -90,7 +85,6 @@ export function ForgotPasswordForm() {
                   aria-invalid={fieldState.invalid}
                   autoComplete="email"
                   autoFocus
-                  className="h-11 px-3"
                   disabled={isPending}
                   id={field.name}
                   placeholder="m@example.com"
@@ -101,17 +95,12 @@ export function ForgotPasswordForm() {
             )}
           />
 
-          <SubmitButton className="min-h-11 w-full px-4" isSubmitting={isPending} type="submit">
-            Send reset link
-          </SubmitButton>
+          <SubmitButton isSubmitting={isPending}>Send reset link</SubmitButton>
 
-          <Link
-            className={buttonVariants({ className: "min-h-11 w-full", variant: "ghost" })}
-            to="/login"
-          >
+          <AuthTextButton nativeButton={false} render={<Link to="/login" />}>
             Back to login
-          </Link>
-        </FieldGroup>
+          </AuthTextButton>
+        </AuthFieldGroup>
       </form>
     </AuthPanel>
   );

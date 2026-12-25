@@ -3,10 +3,12 @@ import "@basango/ui/globals.css";
 import { createRootRouteWithContext } from "@tanstack/react-router";
 
 import { RootComponent, RootDocument, RootNotFound } from "#dashboard/app/routes/root-route";
+import { RouteError } from "#dashboard/app/routes/route-feedback";
 import type { RouterContext } from "#dashboard/router-context";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootComponent,
+  errorComponent: RouteError,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

@@ -36,11 +36,8 @@ export function buildIngestionRunsQuery(
 }
 
 export function resolveIngestionRunStates(value: unknown): IngestionRunState[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.filter(isRunState);
+  // A view of the list keeps one state; a filter keeps a list of them.
+  return (Array.isArray(value) ? value : [value]).filter(isRunState);
 }
 
 function isRunState(value: unknown): value is IngestionRunState {

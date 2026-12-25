@@ -27,7 +27,7 @@ export function CategoryRowActions({ category, onAction }: CategoryRowActionsPro
         <MoreHorizontalIcon />
         <span className="sr-only">Actions for {category.name}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem onClick={() => onAction("edit", category)}>
           <PencilIcon />
           Edit category

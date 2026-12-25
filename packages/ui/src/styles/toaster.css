@@ -1,0 +1,22 @@
+/* A notification is neutral: only its icon has the color of its type. Sonner writes its own stylesheet outside any layer,
+   so these rules are outside too. */
+.toaster [data-sonner-toast][data-styled="true"] {
+  border-radius: 12px;
+  box-shadow: var(--elevation-menu);
+}
+
+.toaster [data-sonner-toast] [data-description] {
+  color: var(--muted-foreground);
+}
+
+.toaster [data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--success);
+}
+
+.toaster [data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--danger);
+}
+
+.toaster [data-sonner-toast][data-type="warning"] [data-icon] {
+  color: var(--warning);
+}

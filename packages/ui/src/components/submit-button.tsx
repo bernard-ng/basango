@@ -1,30 +1,35 @@
-import { Button } from "@basango/ui/components/button";
-import { Spinner } from "@basango/ui/components/spinner";
-import { cn } from "@basango/ui/lib/utils";
-import * as React from "react";
+import type { ComponentProps } from "react";
 
+import { cn } from "../lib/utils";
+import { Button } from "./button";
+import { Spinner } from "./spinner";
+
+type SubmitButtonProps = ComponentProps<typeof Button> & {
+  isSubmitting: boolean;
+};
+
+/** Sends a form. While it is sent, a spinner takes the place of the label and the button keeps its width. */
 export function SubmitButton({
   children,
-  isSubmitting,
+  className,
   disabled,
+  isSubmitting,
+  type = "submit",
   ...props
-}: {
-  children: React.ReactNode;
-  isSubmitting: boolean;
-  disabled?: boolean;
-} & React.ComponentProps<"button">) {
+}: SubmitButtonProps) {
   return (
     <Button
+      className={cn("relative", className)}
       disabled={isSubmitting || disabled}
+      type={type}
       {...props}
-      className={cn("relative", props.className)}
     >
       <span className={cn(isSubmitting && "invisible")}>{children}</span>
-      {isSubmitting && (
-        <div className="absolute inset-0 flex items-center justify-center">
+      {isSubmitting ? (
+        <span className="absolute inset-0 flex items-center justify-center">
           <Spinner />
-        </div>
-      )}
+        </span>
+      ) : null}
     </Button>
   );
 }

@@ -1,32 +1,58 @@
-import { type Table as TanStackTable, flexRender } from "@tanstack/react-table";
+import { flexRender } from "@tanstack/react-table";
 
-import { TableHead, TableHeader, TableRow } from "../table";
-import { DataTableColumnHeader } from "./data-table-column-header";
+import { cn } from "../../lib/utils";
+import type { DataTableInstance } from "./data-table-contracts";
+import { DataTableHead, DataTableHeadCell, DataTableRow } from "./data-table-parts";
+import { DataTableSortToggle } from "./data-table-sort-toggle";
 
 type DataTableHeaderProps<TData> = {
-  table: TanStackTable<TData>;
+  table: DataTableInstance<TData>;
 };
 
 export function DataTableHeader<TData>({ table }: DataTableHeaderProps<TData>) {
   return (
-    <TableHeader className="sticky top-0 z-10 bg-muted">
+    <DataTableHead>
       {table.getHeaderGroups().map((headerGroup) => (
-        <TableRow key={headerGroup.id}>
+        <DataTableRow key={headerGroup.id}>
           {headerGroup.headers.map((header) => (
-            <TableHead key={header.id}>
-              {!header.isPlaceholder &&
-                (typeof header.column.columnDef.header === "string" ? (
-                  <DataTableColumnHeader
-                    column={header.column}
-                    title={header.column.columnDef.header}
-                  />
-                ) : (
-                  flexRender(header.column.columnDef.header, header.getContext())
-                ))}
-            </TableHead>
+            <DataTableHeadCell
+              aria-sort={ariaSort(header.column.getIsSorted())}
+              data-align={header.column.columnDef.meta?.align}
+              data-width={header.column.columnDef.meta?.width}
+              key={header.id}
+            >
+              {!header.isPlaceholder && (
+                <div
+                  className={cn(
+                    header.column.getCanSort() && "flex items-center",
+                    header.column.columnDef.meta?.align === "end" && "justify-end",
+                  )}
+                >
+                  {typeof header.column.columnDef.header !== "string" ? (
+                    flexRender(header.column.columnDef.header, header.getContext())
+                  ) : header.column.getCanSort() ? (
+                    <DataTableSortToggle
+                      column={header.column}
+                      table={table}
+                      title={header.column.columnDef.header}
+                    />
+                  ) : (
+                    header.column.columnDef.header
+                  )}
+                </div>
+              )}
+            </DataTableHeadCell>
           ))}
-        </TableRow>
+        </DataTableRow>
       ))}
-    </TableHeader>
+    </DataTableHead>
   );
+}
+
+function ariaSort(direction: false | "asc" | "desc") {
+  if (!direction) {
+    return undefined;
+  }
+
+  return direction === "asc" ? "ascending" : "descending";
 }

@@ -1,19 +1,27 @@
 "use client";
 
-import { Badge } from "@basango/ui/components/badge";
 import { Button } from "@basango/ui/components/button";
+import { CaretIcon } from "@basango/ui/components/caret-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@basango/ui/components/dropdown-menu";
+import { Kbd } from "@basango/ui/components/kbd";
+import { PageActions } from "@basango/ui/components/page-toolbar-slots";
+import { StatusDot } from "@basango/ui/components/status-dot";
 import { cn } from "@basango/ui/lib/utils";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CheckIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { formatNumber } from "#dashboard/app/utils/formatters";
+
 import type { IngestionRun } from "../../runs/types";
-import { formatDuration, stateVariant } from "../../shared/ingestion-formatters";
+import { formatDuration } from "../../shared/ingestion-formatters";
+import { ingestionStateLabels, ingestionStateTones } from "../../shared/ingestion-states";
+import { crawlBarClassNames } from "../crawl-bar-tones";
 import {
   createTimelineWindow,
   formatRunDate,
@@ -54,6 +62,7 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
   const todayPosition = nowMs
     ? ((nowMs - timelineWindow.startMs) / timelineWindow.spanMs) * 100
     : -1;
+  const zoomLabel = CRAWL_TIMELINE_ZOOM_LEVELS.find((level) => level.id === zoom)?.label;
   const showsNow = nowMs !== undefined && todayPosition >= 0 && todayPosition <= 100;
 
   useEffect(() => {
@@ -103,7 +112,8 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
     }
 
     const todayOffset = ((nowMs - timelineWindow.startMs) / timelineWindow.spanMs) * timelineWidth;
-    const anchor = Math.max(scrollArea.clientWidth / 3, SOURCE_COLUMN_WIDTH + 80);
+    // Runs are in the past: the current time sits near the end of the view.
+    const anchor = Math.max(scrollArea.clientWidth * 0.8, SOURCE_COLUMN_WIDTH + 80);
 
     scrollArea.scrollTo({
       behavior: "smooth",
@@ -156,26 +166,28 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
         className="pointer-events-none absolute inset-y-0 z-40 w-px bg-border"
         style={{ left: SOURCE_COLUMN_WIDTH }}
       />
-      <div className="absolute top-1.5 right-3 z-50 flex items-center gap-1.5">
+      <PageActions>
         <Button onClick={scrollToToday} size="sm" type="button" variant="outline">
           Today
         </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[0.8rem] font-medium shadow-xs outline-none hover:bg-muted">
-            {CRAWL_TIMELINE_ZOOM_LEVELS.find((level) => level.id === zoom)?.label}
-            <ChevronDownIcon className="size-3 text-muted-foreground" />
+          <DropdownMenuTrigger
+            render={<Button aria-label={`Zoom: ${zoomLabel}`} size="sm" variant="outline" />}
+          >
+            {zoomLabel}
+            <CaretIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
             {CRAWL_TIMELINE_ZOOM_LEVELS.map((level) => (
               <DropdownMenuItem key={level.id} onClick={() => setZoomLevel(level.id)}>
                 <span className="flex-1">{level.label}</span>
-                {zoom === level.id ? <CheckIcon className="size-3.5" /> : null}
-                <span className="text-xs text-muted-foreground">{level.shortcut}</span>
+                {zoom === level.id ? <CheckIcon /> : null}
+                <Kbd>{level.shortcut}</Kbd>
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+      </PageActions>
       <div
         className="h-full overflow-auto overscroll-contain [scrollbar-gutter:stable]"
         ref={scrollAreaRef}
@@ -184,9 +196,9 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
           className="relative min-h-full min-w-max"
           style={{ width: SOURCE_COLUMN_WIDTH + timelineWidth }}
         >
-          <div className="sticky top-0 z-30 flex h-10 border-b bg-card/95 backdrop-blur-sm">
+          <div className="sticky top-0 z-30 flex h-9 border-b bg-background">
             <div
-              className="sticky left-0 z-40 grid shrink-0 grid-cols-[minmax(0,1fr)_48px_64px] items-center gap-2 border-r bg-card px-3 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+              className="sticky left-0 z-40 grid shrink-0 grid-cols-[minmax(0,1fr)_48px_64px] items-center gap-2 border-r bg-background px-4 font-[450] text-muted-foreground text-xs"
               style={{ width: SOURCE_COLUMN_WIDTH }}
             >
               <span>Source / agent</span>
@@ -197,7 +209,7 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
               {ticks.map((tick, index) => (
                 <span
                   className={cn(
-                    "absolute bottom-2 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium uppercase tracking-wide text-muted-foreground",
+                    "absolute bottom-2 -translate-x-1/2 whitespace-nowrap font-[450] text-2xs text-muted-foreground tabular-nums",
                     index === 0 && "translate-x-0",
                     index === ticks.length - 1 && "-translate-x-full",
                   )}
@@ -211,7 +223,7 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
               ))}
               {showsNow ? (
                 <span
-                  className="absolute bottom-1.5 -translate-x-1/2 rounded-full bg-violet-500 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white"
+                  className="absolute bottom-1.5 -translate-x-1/2 rounded-full bg-primary px-1.5 font-medium text-2xs text-primary-foreground"
                   style={{ left: `${todayPosition}%` }}
                 >
                   Now
@@ -221,12 +233,12 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
           </div>
 
           <div
-            className="pointer-events-none absolute top-10 bottom-0 z-0"
+            className="pointer-events-none absolute top-9 bottom-0 z-0"
             style={{ left: SOURCE_COLUMN_WIDTH, width: timelineWidth }}
           >
             {ticks.map((tick) => (
               <span
-                className="absolute inset-y-0 w-px bg-border/70"
+                className="absolute inset-y-0 w-px bg-border"
                 key={tick}
                 style={{
                   left: `${((tick - timelineWindow.startMs) / timelineWindow.spanMs) * 100}%`,
@@ -235,7 +247,7 @@ export function CrawlHistoryTimeline({ runs }: CrawlHistoryTimelineProps) {
             ))}
             {showsNow ? (
               <span
-                className="absolute inset-y-0 z-10 w-px bg-violet-500/70"
+                className="absolute inset-y-0 z-10 w-px bg-primary/70"
                 style={{ left: `${todayPosition}%` }}
               />
             ) : null}
@@ -269,33 +281,32 @@ function TimelineRow({ maximumDurationMs, run, timelineWindow, timelineWidth }: 
   const durationMs = getRunDurationMs(run);
   const bounds = getTimelineBarBounds(run, timelineWindow);
   const barTone = resolveBarTone(run, durationMs / maximumDurationMs);
-  const stateIcon = resolveStateIcon(run.state);
 
   return (
-    <div className="group/row flex h-10 border-b last:border-b-0 hover:bg-muted/25">
+    <div className="group/row flex h-10 hover:bg-row-hover">
       <div
-        className="sticky left-0 z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_48px_64px] items-center gap-2 border-r bg-card px-3 group-hover/row:bg-muted"
+        className="sticky left-0 z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_48px_64px] items-center gap-2 border-r bg-background px-4 text-sm group-hover/row:bg-[color-mix(in_oklab,var(--row-hover),var(--background))]"
         style={{ width: SOURCE_COLUMN_WIDTH }}
       >
-        <div
-          className="flex min-w-0 items-center gap-1.5"
-          title={`${run.sourceId} · ${run.agentId}`}
-        >
-          <span className={cn("size-1.5 shrink-0 rounded-full", stateIcon.dotClassName)} />
-          <span className="truncate text-xs font-medium">{run.sourceId}</span>
-          <Badge className="h-4 px-1 text-[9px] capitalize" variant={stateVariant(run.state)}>
-            {run.state}
-          </Badge>
-        </div>
-        <span className="text-right font-mono text-xs tabular-nums">{getRunWork(run)}</span>
-        <span className="text-right font-mono text-xs tabular-nums text-muted-foreground">
+        <StatusDot className="min-w-0" tone={ingestionStateTones[run.state]}>
+          <Link
+            className="truncate font-medium text-sm hover:underline"
+            params={{ runId: run.id }}
+            title={`${run.sourceId} · ${run.agentId} · ${ingestionStateLabels[run.state]}`}
+            to="/runs/$runId"
+          >
+            {run.sourceId}
+          </Link>
+        </StatusDot>
+        <span className="text-right text-xs tabular-nums">{formatNumber(getRunWork(run))}</span>
+        <span className="text-right text-muted-foreground text-xs tabular-nums">
           {formatDuration(durationMs)}
         </span>
       </div>
 
       <div className="relative z-0 isolate shrink-0" style={{ width: timelineWidth }}>
         <span
-          className={cn("absolute top-2.5 z-20 h-5 min-w-2 rounded border shadow-xs", barTone)}
+          className={cn("absolute top-2.5 z-20 h-5 min-w-1.5 rounded-md border", barTone)}
           style={{ left: `${bounds.left}%`, width: `${bounds.width}%` }}
           title={`${run.sourceId} · ${run.agentId} · ${formatRunDate(run.startedAt ?? run.createdAt)} · ${formatDuration(durationMs)} · ${run.articlesDelivered} delivered`}
         />
@@ -306,44 +317,16 @@ function TimelineRow({ maximumDurationMs, run, timelineWindow, timelineWidth }: 
 
 function resolveBarTone(run: IngestionRun, durationRatio: number): string {
   if (run.state === "failed") {
-    return "border-red-500/50 bg-red-500/15 text-red-700 dark:text-red-300";
+    return crawlBarClassNames.failed;
   }
 
   if (run.state === "running" || run.state === "preparing") {
-    return "border-violet-500/50 bg-violet-500/15 text-violet-700 dark:text-violet-300";
+    return crawlBarClassNames.active;
   }
 
   if (durationRatio >= 0.7) {
-    return "border-orange-500/50 bg-orange-500/15 text-orange-700 dark:text-orange-300";
+    return crawlBarClassNames.slow;
   }
 
-  if (durationRatio >= 0.35) {
-    return "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300";
-  }
-
-  return "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
-}
-
-function resolveStateIcon(state: IngestionRun["state"]) {
-  if (state === "failed") {
-    return {
-      dotClassName: "bg-red-500",
-    };
-  }
-
-  if (state === "completed") {
-    return {
-      dotClassName: "bg-emerald-500",
-    };
-  }
-
-  if (state === "running") {
-    return {
-      dotClassName: "animate-pulse bg-violet-500",
-    };
-  }
-
-  return {
-    dotClassName: "bg-amber-500",
-  };
+  return durationRatio >= 0.35 ? crawlBarClassNames.elevated : crawlBarClassNames.normal;
 }

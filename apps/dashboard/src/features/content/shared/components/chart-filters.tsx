@@ -2,21 +2,16 @@
 
 import { Button } from "@basango/ui/components/button";
 import { Calendar } from "@basango/ui/components/calendar";
+import { CaretIcon } from "@basango/ui/components/caret-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@basango/ui/components/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@basango/ui/components/select";
+import { useBrowserReady } from "@basango/ui/hooks/use-browser-ready";
+import { optionClassName } from "@basango/ui/lib/menu-styles";
+import { cn } from "@basango/ui/lib/utils";
 import { differenceInCalendarDays, format, subDays } from "date-fns";
-import { CalendarIcon, ChevronDownIcon } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { parseAsIsoDate, useQueryStates } from "nuqs";
 import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
-
-import { useHydrated } from "#dashboard/app/hooks/use-hydrated";
 
 const DEFAULT_PERIOD_OPTIONS = [
   { label: "Last 7 days", value: 7 },
@@ -98,42 +93,32 @@ export function ChartPeriodPicker({
     paramKey,
   });
   const [open, setOpen] = useState(false);
-  const isHydrated = useHydrated();
+  const isBrowserReady = useBrowserReady();
 
   const calendarDisabled = useMemo(
-    () => (isHydrated ? { after: new Date() } : undefined),
-    [isHydrated],
+    () => (isBrowserReady ? { after: new Date() } : undefined),
+    [isBrowserReady],
   );
 
-  const selectValue = useMemo(() => {
-    if (!calendarRange?.from || !calendarRange?.to) {
-      return "custom";
+  const presetValue = useMemo(() => {
+    if (!calendarRange?.from || !calendarRange.to) {
+      return undefined;
     }
 
-    const diff = differenceInCalendarDays(calendarRange.to, calendarRange.from) + 1;
-    const match = options.find((option) => option.value === diff);
+    const days = differenceInCalendarDays(calendarRange.to, calendarRange.from) + 1;
+    const endsToday = differenceInCalendarDays(new Date(), calendarRange.to) === 0;
 
-    return match ? String(match.value) : "custom";
+    return endsToday ? options.find((option) => option.value === days) : undefined;
   }, [calendarRange, options]);
 
-  const presetValue = selectValue === "custom" ? undefined : selectValue;
+  function handlePresetChange(days: number) {
+    const presetRange = createRangeFromDays(days);
 
-  const handlePresetChange = (value: string | null | undefined) => {
-    if (!value || value === "custom") {
-      return;
-    }
-
-    const presetRange = createRangeFromDays(Number(value));
-
-    setState({
+    void setState({
       [keys.fromKey]: presetRange.from ?? null,
       [keys.toKey]: presetRange.to ?? null,
     });
-  };
-
-  const handlePresetClick = (value: string) => {
-    handlePresetChange(value);
-  };
+  }
 
   const handleCalendarSelect = (value: DateRange | undefined) => {
     if (value?.from && value?.to) {
@@ -149,90 +134,55 @@ export function ChartPeriodPicker({
     }
   };
 
-  const displayLabel =
-    formatDateRange(calendarRange) ??
-    options.find((option) => String(option.value) === selectValue)?.label ??
-    "Select range";
+  const displayLabel = presetValue?.label ?? formatDateRange(calendarRange) ?? "Select range";
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
         disabled={disabled}
-        render={
-          <Button
-            className="w-full justify-start gap-2 text-left font-medium sm:w-72"
-            type="button"
-            variant="outline"
-          />
-        }
+        render={<Button aria-label={`Period: ${displayLabel}`} size="sm" variant="outline" />}
       >
-        <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-        <span className="flex-1 truncate">{displayLabel}</span>
-        <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+        <CalendarIcon className="text-muted-foreground" />
+        <span className="truncate">{displayLabel}</span>
+        <CaretIcon />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0" sideOffset={8}>
-        <div className="flex flex-col gap-0 sm:flex-row">
-          <div className="border-b border-border sm:hidden">
-            <div className="p-4">
-              <Select onValueChange={handlePresetChange} value={selectValue}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Quick range" />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.map((option) => (
-                    <SelectItem key={option.value} value={String(option.value)}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value="custom">Custom range</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+      <PopoverContent align="end" className="w-auto gap-0 p-0" sideOffset={6}>
+        <div className="flex flex-col sm:flex-row">
+          <div className="flex flex-wrap gap-px border-b p-1.5 sm:w-40 sm:flex-col sm:flex-nowrap sm:border-r sm:border-b-0">
+            {options.map((option) => (
+              <button
+                aria-pressed={option === presetValue}
+                className={cn(
+                  optionClassName,
+                  "transition-colors duration-100 hover:bg-accent aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-accent-foreground",
+                )}
+                key={option.value}
+                onClick={() => handlePresetChange(option.value)}
+                type="button"
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
-          <div className="hidden flex-col gap-0 border-r border-border py-4 pl-4 pr-4 sm:flex">
-            {options.map((option) => {
-              const isActive = presetValue === String(option.value);
-
-              return (
-                <button
-                  className={`rounded-md px-3 py-2 text-left text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
-                  key={option.value}
-                  onClick={() => handlePresetClick(String(option.value))}
-                  type="button"
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="p-4">
-            <Calendar
-              disabled={calendarDisabled}
-              mode="range"
-              numberOfMonths={1}
-              onSelect={handleCalendarSelect}
-              selected={(selectedRange ?? calendarRange) as DateRange | undefined}
-            />
-          </div>
+          <Calendar
+            className="p-3"
+            disabled={calendarDisabled}
+            mode="range"
+            numberOfMonths={1}
+            onSelect={handleCalendarSelect}
+            selected={selectedRange ?? calendarRange}
+          />
         </div>
-        <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t p-2">
           <Button
-            onClick={() =>
-              setState({
-                [keys.fromKey]: null,
-                [keys.toKey]: null,
-              })
-            }
+            onClick={() => void setState({ [keys.fromKey]: null, [keys.toKey]: null })}
+            size="sm"
             type="button"
             variant="ghost"
           >
             Reset
           </Button>
-          <Button onClick={() => setOpen(false)} type="button">
+          <Button onClick={() => setOpen(false)} size="sm" type="button">
             Done
           </Button>
         </div>
@@ -244,7 +194,7 @@ export function ChartPeriodPicker({
 function formatDateRange(range?: DateRange) {
   if (!range?.from || !range?.to) return null;
 
-  return `${format(range.from, "MMM d, yyyy")} - ${format(range.to, "MMM d, yyyy")}`;
+  return `${format(range.from, "MMM d, yyyy")} – ${format(range.to, "MMM d, yyyy")}`;
 }
 
 function formatDomainDateRange(range?: DateRange) {

@@ -1,14 +1,15 @@
-import { cn } from "@basango/ui/lib/utils";
-import * as React from "react";
+import type { ComponentProps } from "react";
 
-function Table({
-  className,
-  containerClassName,
-  ...props
-}: React.ComponentProps<"table"> & { containerClassName?: string }) {
+import { cn } from "../lib/utils";
+
+type TableProps = ComponentProps<"table"> & {
+  scrollContainer?: boolean;
+};
+
+function Table({ className, scrollContainer = true, ...props }: TableProps) {
   return (
     <div
-      className={cn("relative w-full overflow-auto", containerClassName)}
+      className={cn("relative w-full", scrollContainer && "overflow-x-auto")}
       data-slot="table-container"
     >
       <table
@@ -20,11 +21,11 @@ function Table({
   );
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+function TableHeader({ className, ...props }: ComponentProps<"thead">) {
   return <thead className={cn("[&_tr]:border-b", className)} data-slot="table-header" {...props} />;
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+function TableBody({ className, ...props }: ComponentProps<"tbody">) {
   return (
     <tbody
       className={cn("[&_tr:last-child]:border-0", className)}
@@ -34,7 +35,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   );
 }
 
-function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+function TableFooter({ className, ...props }: ComponentProps<"tfoot">) {
   return (
     <tfoot
       className={cn("border-t bg-muted/50 font-medium [&>tr]:last:border-b-0", className)}
@@ -44,7 +45,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   );
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+function TableRow({ className, ...props }: ComponentProps<"tr">) {
   return (
     <tr
       className={cn(
@@ -57,7 +58,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   );
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+function TableHead({ className, ...props }: ComponentProps<"th">) {
   return (
     <th
       className={cn(
@@ -70,7 +71,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({ className, ...props }: ComponentProps<"td">) {
   return (
     <td
       className={cn("p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0", className)}
@@ -80,7 +81,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   );
 }
 
-function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {
+function TableCaption({ className, ...props }: ComponentProps<"caption">) {
   return (
     <caption
       className={cn("mt-4 text-sm text-muted-foreground", className)}

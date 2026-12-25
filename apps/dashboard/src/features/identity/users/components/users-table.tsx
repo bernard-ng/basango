@@ -2,15 +2,20 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
 import { Button } from "@basango/ui/components/button";
-import { DataTable, DataTableToolbar } from "@basango/ui/components/data-table";
+import { DataTable } from "@basango/ui/components/data-table";
+import { TableToolbar } from "@basango/ui/components/table-toolbar/table-toolbar";
 import { useTableStore } from "@basango/ui/stores/table-store";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
 import { type ManagedUser, managedUsersQueryOptions } from "../managed-users";
 import type { UserRowAction } from "./user-row-actions";
 import { createUsersColumns } from "./users-columns";
+
+const initialState = {
+  pagination: { pageIndex: 0, pageSize: 20 },
+  sorting: [{ desc: true, id: "createdAt" }],
+};
 
 const TABLE_ID = "identity.users";
 
@@ -20,10 +25,7 @@ type UsersTableProps = {
 };
 
 export function UsersTable({ currentUserId, onAction }: UsersTableProps) {
-  const store = useTableStore(TABLE_ID, {
-    pagination: { pageIndex: 0, pageSize: 10 },
-    sorting: [{ desc: true, id: "createdAt" }],
-  });
+  const store = useTableStore(TABLE_ID, initialState);
   const sort = store.sorting[0];
   const users = useQuery({
     ...managedUsersQueryOptions({
@@ -36,14 +38,14 @@ export function UsersTable({ currentUserId, onAction }: UsersTableProps) {
     enabled: typeof document !== "undefined",
     placeholderData: keepPreviousData,
   });
-  const columns = useMemo<ColumnDef<ManagedUser>[]>(
+  const columns = useMemo(
     () => createUsersColumns({ currentUserId, onAction }),
     [currentUserId, onAction],
   );
   const pageCount = Math.max(1, Math.ceil((users.data?.total ?? 0) / store.pagination.pageSize));
 
   return (
-    <div className="space-y-4">
+    <>
       {users.isError ? (
         <Alert variant="destructive">
           <AlertTitle>Unable to load users</AlertTitle>
@@ -62,19 +64,13 @@ export function UsersTable({ currentUserId, onAction }: UsersTableProps) {
         emptyDescription="Try another search or create a new account."
         emptyTitle="No users found"
         getRowId={(user) => user.id}
-        height="h-[34rem]"
+        initialState={initialState}
         loading={users.isPending}
         pageCount={pageCount}
         rowCount={users.data?.total}
         tableId={TABLE_ID}
-        toolbar={({ store: tableStore, table }) => (
-          <DataTableToolbar
-            filterPlaceholder="Search users by email…"
-            store={tableStore}
-            table={table}
-          />
-        )}
+        toolbar={(toolbar) => <TableToolbar {...toolbar} searchPlaceholder="Search by email" />}
       />
-    </div>
+    </>
   );
 }

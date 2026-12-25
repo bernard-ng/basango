@@ -3,6 +3,7 @@
 import type { RouterOutputs } from "@basango/api/trpc/routers/_app";
 import { BIAS, RELIABILITY, TRANSPARENCY } from "@basango/domain/constants";
 import { updateSourceSchema } from "@basango/domain/models";
+import { DialogFooter } from "@basango/ui/components/dialog";
 import {
   Field,
   FieldDescription,
@@ -27,6 +28,8 @@ import { z } from "zod";
 
 import { useZodForm } from "#dashboard/app/hooks/use-zod-form";
 import { useTRPC } from "#dashboard/app/trpc/client";
+
+import { credibilityLabel } from "../credibility-label";
 
 const sourceEditSchema = z.object({
   credibility: updateSourceSchema.shape.credibility,
@@ -198,12 +201,12 @@ export function SourceEditForm({ onSuccess, source }: SourceEditFormProps) {
                   value={field.value}
                 >
                   <SelectTrigger aria-invalid={fieldState.invalid} className="w-full">
-                    <SelectValue />
+                    <SelectValue>{credibilityLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {BIAS.map((value) => (
                       <SelectItem key={value} value={value}>
-                        {formatOption(value)}
+                        {credibilityLabel(value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -225,12 +228,12 @@ export function SourceEditForm({ onSuccess, source }: SourceEditFormProps) {
                   value={field.value}
                 >
                   <SelectTrigger aria-invalid={fieldState.invalid} className="w-full">
-                    <SelectValue />
+                    <SelectValue>{credibilityLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {RELIABILITY.map((value) => (
                       <SelectItem key={value} value={value}>
-                        {formatOption(value)}
+                        {credibilityLabel(value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -252,12 +255,12 @@ export function SourceEditForm({ onSuccess, source }: SourceEditFormProps) {
                   value={field.value}
                 >
                   <SelectTrigger aria-invalid={fieldState.invalid} className="w-full">
-                    <SelectValue />
+                    <SelectValue>{credibilityLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {TRANSPARENCY.map((value) => (
                       <SelectItem key={value} value={value}>
-                        {formatOption(value)}
+                        {credibilityLabel(value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -269,13 +272,11 @@ export function SourceEditForm({ onSuccess, source }: SourceEditFormProps) {
         </div>
       </FieldGroup>
 
-      <SubmitButton className="w-full" isSubmitting={updateSource.isPending} type="submit">
-        Save changes
-      </SubmitButton>
+      <DialogFooter>
+        <SubmitButton isSubmitting={updateSource.isPending} type="submit">
+          Save changes
+        </SubmitButton>
+      </DialogFooter>
     </form>
   );
-}
-
-function formatOption(value: string) {
-  return value.replaceAll("_", " ");
 }

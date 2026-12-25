@@ -1,24 +1,31 @@
 "use client";
 
-import { Activity, ArrowDownToLine, CircleCheck, Radio } from "lucide-react";
+import {
+  MetricStrip,
+  MetricStripItem,
+  MetricStripItemSkeleton,
+} from "@basango/ui/components/metric-strip";
+import { Skeleton } from "@basango/ui/components/skeleton";
+import { formatPercent } from "@basango/ui/lib/format";
 
-import { MetricCard } from "#dashboard/app/components/metric-card";
-import { IngestionRunsTable } from "#dashboard/features/ingestion/runs/components/ingestion-runs-table";
+import { formatNumber } from "#dashboard/app/utils/formatters";
 
 import { createDashboardModel } from "../ingestion-metrics";
 import type { IngestionDashboardData } from "../types";
-import { PipelineStagesPanel, RunDurationPanel, ThroughputPanel } from "./chart-panels";
-import { IngestionOperationsSkeleton } from "./dashboard-primitives";
-import { AgentHealthPanel } from "./status-panels";
+import { AgentHealthCard } from "./agent-health-card";
+import { PipelineStagesCard } from "./pipeline-stages-card";
+import { RunDurationCard } from "./run-duration-card";
+import { ThroughputCard } from "./throughput-card";
 
-export function IngestionOperations({
-  data,
-  isPending,
-}: {
-  data: IngestionDashboardData | undefined;
-  isPending: boolean;
-}) {
-  if (isPending || !data) {
+type IngestionOperationsProps = {
+  /** Missing while it loads. */
+  data?: IngestionDashboardData;
+};
+
+const METRIC_COUNT = 4;
+
+export function IngestionOperations({ data }: IngestionOperationsProps) {
+  if (!data) {
     return <IngestionOperationsSkeleton />;
   }
 
@@ -26,50 +33,51 @@ export function IngestionOperations({
   const model = createDashboardModel(data);
 
   return (
-    <div className="flex flex-col gap-4 pb-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          detail={`${agents.length} registered agent${agents.length === 1 ? "" : "s"}`}
-          icon={Radio}
-          label="Agents online"
-          tone={model.onlineAgentsCount === agents.length ? "healthy" : "warning"}
-          value={model.onlineAgentsCount}
+    <>
+      <MetricStrip columns={METRIC_COUNT}>
+        <MetricStripItem
+          description={`${formatNumber(agents.length)} registered ${agents.length === 1 ? "agent" : "agents"}`}
+          title="Agents online"
+          value={formatNumber(model.onlineAgentsCount)}
         />
-        <MetricCard
-          detail={`${model.completedRunsCount} recently completed`}
-          icon={Activity}
-          label="Active runs"
-          tone="neutral"
-          value={model.activeRunsCount}
+        <MetricStripItem
+          description={`${formatNumber(model.completedRunsCount)} recently completed`}
+          title="Active runs"
+          value={formatNumber(model.activeRunsCount)}
         />
-        <MetricCard
-          detail="Across the latest 24 runs"
-          icon={ArrowDownToLine}
-          label="Articles delivered"
-          tone="healthy"
-          value={model.totals.delivered}
+        <MetricStripItem
+          description="Across the latest 24 runs"
+          title="Articles delivered"
+          value={formatNumber(model.totals.delivered)}
         />
-        <MetricCard
-          detail={`${model.failedRunsCount} failed run${model.failedRunsCount === 1 ? "" : "s"}`}
-          icon={CircleCheck}
-          label="Run success rate"
-          suffix="%"
-          tone={model.failedRunsCount > 0 ? "danger" : "healthy"}
-          value={model.successRate}
+        <MetricStripItem
+          description={`${formatNumber(model.failedRunsCount)} failed ${model.failedRunsCount === 1 ? "run" : "runs"}`}
+          title="Run success rate"
+          value={formatPercent(model.successRate)}
         />
+      </MetricStrip>
+      <div className="grid gap-3 @4xl/main:grid-cols-3">
+        <ThroughputCard className="@4xl/main:col-span-2" data={model.throughputSeries} />
+        <PipelineStagesCard data={model.pipelineData} />
+        <RunDurationCard className="@4xl/main:col-span-2" data={model.latencySeries} />
+        <AgentHealthCard agents={agents} />
       </div>
+    </>
+  );
+}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-        <ThroughputPanel data={model.throughputSeries} />
-        <PipelineStagesPanel data={model.pipelineData} />
+function IngestionOperationsSkeleton() {
+  return (
+    <>
+      <MetricStrip columns={METRIC_COUNT}>
+        {Array.from({ length: METRIC_COUNT }, (_, index) => (
+          <MetricStripItemSkeleton key={index} />
+        ))}
+      </MetricStrip>
+      <div aria-busy="true" className="grid gap-3 @4xl/main:grid-cols-3">
+        <Skeleton className="h-80 rounded-xl @4xl/main:col-span-2" />
+        <Skeleton className="h-80 rounded-xl" />
       </div>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-        <RunDurationPanel data={model.latencySeries} />
-        <AgentHealthPanel agents={agents} />
-      </div>
-
-      <IngestionRunsTable allowLifecycleCleanup />
-    </div>
+    </>
   );
 }

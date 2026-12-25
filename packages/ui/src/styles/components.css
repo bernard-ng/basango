@@ -1,0 +1,192 @@
+/*
+ * What a component cannot say in its own classes: the colors that change with the layer it is on, and the looks that
+ * depend on its neighbors. This file is in the "components" layer, so a class on the element wins over it.
+ */
+
+/* A line inside a card shows on its lighter background. The edge of the card keeps the color of the page lines. */
+.dark :is([data-slot="card"], .bg-card) > * {
+  --border: rgb(255 255 255 / 8.6%);
+}
+
+/* Controls are one step lighter than the card they sit on. */
+.dark :is([data-slot="card"], .bg-card) {
+  --control: #232427;
+  --control-hover: #2b2c30;
+  --input: #313236;
+  --field: transparent;
+}
+
+/* A menu is lighter than the page in dark mode, so its lines and its controls are too. */
+.dark
+:is(
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="tooltip-content"],
+  [data-slot="chart-tooltip"],
+  [data-slot="selection-bar"],
+  [data-layout="command"]
+) {
+  --border: #313235;
+  --input: #3a3b3e;
+  --control: #2a2b2c;
+  --control-border: rgb(255 255 255 / 14.8%);
+  --control-hover: #333436;
+  --secondary: #3c3d3f;
+  --muted: #333436;
+  --accent: #323335;
+  --field: transparent;
+  --chooser: #2d2d2f;
+  --chooser-hover: #38393b;
+}
+
+/* A dialog is on the layer of a card, one step darker than the menus that open from it. */
+.dark
+:is(
+  [data-slot="dialog-content"]:not([data-layout="command"]),
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"]
+) {
+  --border: #2c2d2f;
+  --input: #3a3b3e;
+  --control: #2a2b2d;
+  --control-border: rgb(255 255 255 / 10%);
+  --control-hover: #333436;
+  --field: transparent;
+  --muted: #252527;
+}
+
+/* On a page that is only a table, the line under its head goes from edge to edge like the one of the bar. */
+main > [data-slot="data-table"] [data-slot="table-container"] {
+  padding-inline: 0.5rem;
+}
+
+/* One column takes the free room and the others stay as wide as what they hold, side by side at the end of the row. */
+[data-slot="data-table"] :is([data-slot="table-head"], [data-slot="table-cell"])[data-width] {
+  width: 100%;
+  min-width: 10rem;
+  max-width: 0;
+}
+
+/* Two columns can share it. One of them takes it all when the other is hidden. */
+[data-slot="data-table"] :is([data-slot="table-head"], [data-slot="table-cell"])[data-width="half"] {
+  width: 50%;
+}
+
+[data-slot="data-table"] tr:not(:has([data-width="half"] ~ [data-width="half"])) > [data-width="half"] {
+  width: 100%;
+}
+
+/* The highlight is one shape behind the whole row. One background per cell would leave lines between them.
+   The first cell draws it: a shape drawn by the row itself counts as one more cell. */
+[data-slot="data-table"]
+  [data-slot="table-body"]
+  [data-slot="table-row"]
+  > [data-slot="table-cell"]:first-child:not([colspan])::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  border-radius: 8px;
+}
+
+[data-slot="data-table"] [data-slot="table-body"] [data-slot="table-row"]:hover > :first-child::before {
+  background-color: var(--row-hover);
+}
+
+[data-slot="data-table"]
+  [data-slot="table-row"][data-state="selected"]:has([data-slot="checkbox"])
+  > :first-child::before {
+  background-color: var(--row-selected);
+}
+
+/* Selected rows that follow each other are one block: only its first and last rows have round corners. */
+[data-slot="data-table"]
+  [data-slot="table-row"][data-state="selected"]:has([data-slot="checkbox"])
+  + [data-slot="table-row"][data-state="selected"]
+  > :first-child::before {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+[data-slot="data-table"]
+  [data-slot="table-row"][data-state="selected"]:has([data-slot="checkbox"]):has(
+    + [data-slot="table-row"][data-state="selected"]
+  )
+  > :first-child::before {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* With a pointer, the box and the menu of a row appear on the row under it. They stay visible on a touch screen, with the
+   keyboard, and once checked or open. A filter hides them, so that the opacity of a disabled control does not bring them back. */
+@media (hover: hover) {
+  [data-slot="data-table"]
+    :is([data-slot="table-body"] [data-slot="table-row"], [data-slot="table-header"]):not(:hover)
+    [data-slot="checkbox"]:not([data-checked], [data-indeterminate], :focus-visible),
+  [data-slot="data-table"]
+    [data-slot="table-body"]
+    [data-slot="table-row"]:not(:hover)
+    [data-slot="table-cell"]:last-child
+    [data-variant="ghost"][aria-haspopup="menu"]:not([aria-expanded="true"], :focus-visible) {
+    filter: opacity(0);
+  }
+}
+
+/* The panel of a detail page opens like the sidebar: it slides from the edge while the page makes room.
+   On a narrow page it is under the content and unfolds instead. */
+[data-slot="detail-panel"] {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-end: -0.5rem;
+  /* Without it, Chromium keeps the old height of the page when the content unhides a long part, which is then out of reach. */
+  contain: layout;
+  transition: 200ms linear;
+  transition-property: width, margin, grid-template-rows, visibility;
+}
+
+[data-slot="detail-panel"] > div {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
+[data-slot="detail-panel"][data-state="closed"] {
+  visibility: hidden;
+  grid-template-rows: 0fr;
+}
+
+/* A panel of filters is closed at first where it would push the results down, and then takes no room above them. */
+@container main (max-width: 55.99rem) {
+  [data-slot="detail-panel"] {
+    margin-inline-end: 0;
+  }
+
+  [data-slot="detail-panel"][data-first]:not([data-state="open"]) {
+    margin-block-end: -1rem;
+  }
+
+  [data-slot="detail-panel"][data-state="auto"] {
+    visibility: hidden;
+    grid-template-rows: 0fr;
+  }
+}
+
+/* 56rem is `@4xl/main` in the classes and `WIDE_PAGE` in `panel-page.tsx`. */
+@container main (min-width: 56rem) {
+  [data-slot="detail-panel"] {
+    width: var(--panel-width);
+    transition-duration: 200ms, 200ms, 0ms, 200ms;
+  }
+
+  /* The height goes once the panel is out of sight, so that the page does not keep an empty end. */
+  [data-slot="detail-panel"][data-state="closed"] {
+    width: 0;
+    margin-inline: -1rem 0;
+    transition-delay: 0ms, 0ms, 200ms, 0ms;
+  }
+}

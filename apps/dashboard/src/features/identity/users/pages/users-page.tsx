@@ -1,10 +1,11 @@
 "use client";
 
-import { Button } from "@basango/ui/components/button";
+import { TablePage } from "@basango/ui/components/list-page";
+import { ToolbarIconButton } from "@basango/ui/components/page-toolbar";
+import { PageActions } from "@basango/ui/components/page-toolbar-slots";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { PageLayout } from "#dashboard/app/components/page-layout";
 import { useUser } from "#dashboard/app/hooks/use-user";
 
 import type { UserRowAction } from "../components/user-row-actions";
@@ -38,16 +39,12 @@ export function UsersPage() {
   }
 
   return (
-    <PageLayout
-      actions={
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <PlusIcon data-icon="inline-start" />
-          Add user
-        </Button>
-      }
-      description="Create accounts, control access, and respond to account security issues."
-      title="Users"
-    >
+    <TablePage title="Users">
+      <PageActions>
+        <ToolbarIconButton label="Add user" onClick={() => setIsCreateOpen(true)} type="button">
+          <PlusIcon />
+        </ToolbarIconButton>
+      </PageActions>
       <UsersTable currentUserId={currentUser.user?.id} onAction={handleAction} />
 
       <UserCreateDialog onOpenChange={setIsCreateOpen} open={isCreateOpen} />
@@ -105,7 +102,7 @@ export function UsersPage() {
           user={selected.user}
         />
       ) : null}
-    </PageLayout>
+    </TablePage>
   );
 }
 

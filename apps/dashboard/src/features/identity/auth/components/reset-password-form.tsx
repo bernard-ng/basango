@@ -1,14 +1,11 @@
 "use client";
 
 import { passwordSchema } from "@basango/domain/models";
-import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
-import { buttonVariants } from "@basango/ui/components/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@basango/ui/components/field";
+import { Field, FieldError, FieldLabel } from "@basango/ui/components/field";
 import { Input } from "@basango/ui/components/input";
 import { SubmitButton } from "@basango/ui/components/submit-button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2Icon, CircleAlertIcon } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
@@ -16,7 +13,7 @@ import z from "zod";
 import { authClient } from "#dashboard/app/auth/auth-client";
 import { useZodForm } from "#dashboard/app/hooks/use-zod-form";
 
-import { AuthPanel } from "./auth-page-layout";
+import { AuthFieldGroup, AuthPanel, AuthStatus, AuthStatusAction } from "./auth-panel";
 
 const resetPasswordFormSchema = z
   .object({
@@ -56,38 +53,27 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
   if (!token) {
     return (
-      <AuthPanel
-        description="This link is incomplete or no longer valid."
+      <AuthStatus
+        description="This link is incomplete or no longer valid. Reset links expire after 30 minutes and work only once."
+        status="invalid"
         title="Invalid reset link"
       >
-        <Alert variant="destructive">
-          <CircleAlertIcon />
-          <AlertTitle>Request a new link</AlertTitle>
-          <AlertDescription>
-            Password reset links expire after 30 minutes and can only be used once.
-          </AlertDescription>
-        </Alert>
-        <Link className={buttonVariants({ className: "min-h-11 w-full" })} to="/forgot-password">
-          Request a new reset link
-        </Link>
-      </AuthPanel>
+        <AuthStatusAction render={<Link to="/forgot-password" />}>
+          Request a new link
+        </AuthStatusAction>
+      </AuthStatus>
     );
   }
 
   if (mutation.isSuccess) {
     return (
-      <AuthPanel description="Your new password is ready to use." title="Password reset">
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>All done</AlertTitle>
-          <AlertDescription>
-            For your security, existing Basango sessions have been signed out.
-          </AlertDescription>
-        </Alert>
-        <Link className={buttonVariants({ className: "min-h-11 w-full" })} to="/login">
-          Log in with your new password
-        </Link>
-      </AuthPanel>
+      <AuthStatus
+        description="For your security, every open Basango session has been signed out."
+        status="done"
+        title="Your password is changed"
+      >
+        <AuthStatusAction render={<Link to="/login" />}>Log in</AuthStatusAction>
+      </AuthStatus>
     );
   }
 
@@ -101,7 +87,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           mutation.mutate({ password: values.password, token }),
         )}
       >
-        <FieldGroup>
+        <AuthFieldGroup>
           <Controller
             control={form.control}
             name="password"
@@ -113,7 +99,6 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                   aria-invalid={fieldState.invalid}
                   autoComplete="new-password"
                   autoFocus
-                  className="h-11 px-3"
                   disabled={mutation.isPending}
                   id={field.name}
                   type="password"
@@ -133,7 +118,6 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                   {...field}
                   aria-invalid={fieldState.invalid}
                   autoComplete="new-password"
-                  className="h-11 px-3"
                   disabled={mutation.isPending}
                   id={field.name}
                   type="password"
@@ -143,14 +127,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             )}
           />
 
-          <SubmitButton
-            className="min-h-11 w-full px-4"
-            isSubmitting={mutation.isPending}
-            type="submit"
-          >
-            Reset password
-          </SubmitButton>
-        </FieldGroup>
+          <SubmitButton isSubmitting={mutation.isPending}>Reset password</SubmitButton>
+        </AuthFieldGroup>
       </form>
     </AuthPanel>
   );

@@ -5,13 +5,10 @@ import { Button } from "@basango/ui/components/button";
 import { DataTable } from "@basango/ui/components/data-table";
 import { useTableStore } from "@basango/ui/stores/table-store";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { ColumnDef } from "@tanstack/react-table";
-import { useMemo } from "react";
 
 import { useTRPC } from "#dashboard/app/trpc/client";
 
-import type { IngestionRunActivity } from "../types";
-import { createIngestionRunActivityColumns } from "./ingestion-run-activity-columns";
+import { ingestionRunActivityColumns } from "./ingestion-run-activity-columns";
 
 type IngestionRunActivityTableProps = {
   isLive: boolean;
@@ -35,13 +32,9 @@ export function IngestionRunActivityTable({ isLive, runId }: IngestionRunActivit
     placeholderData: keepPreviousData,
     refetchInterval: isLive ? 3_000 : false,
   });
-  const columns = useMemo<ColumnDef<IngestionRunActivity>[]>(
-    () => createIngestionRunActivityColumns(),
-    [],
-  );
 
   return (
-    <div className="space-y-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {listActivities.isError ? (
         <Alert variant="destructive">
           <AlertTitle>Activity events could not be loaded</AlertTitle>
@@ -59,12 +52,11 @@ export function IngestionRunActivityTable({ isLive, runId }: IngestionRunActivit
         </Alert>
       ) : null}
       <DataTable
-        columns={columns}
+        columns={ingestionRunActivityColumns}
         data={listActivities.data?.items ?? []}
         emptyDescription="Signals from this run will appear here as the crawler reports progress."
         emptyTitle="No activity events"
         getRowId={(activity) => activity.id}
-        height="h-[32rem]"
         loading={listActivities.isPending}
         pageCount={listActivities.data?.pagination.pages ?? 1}
         rowCount={listActivities.data?.pagination.total}

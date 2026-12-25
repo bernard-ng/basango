@@ -1,6 +1,9 @@
-import { PageLayout } from "#dashboard/app/components/page-layout";
+import { ListPage } from "@basango/ui/components/list-page";
+import { PageHeader } from "@basango/ui/components/page-header";
+import { PageToolbar, PageToolbarActions } from "@basango/ui/components/page-toolbar";
 
-import { LiveBadge } from "../components/dashboard-primitives";
+import { IngestionRunsTable } from "../../runs/components/ingestion-runs-table";
+import { ConnectionStatus } from "../components/connection-status";
 import { IngestionOperations } from "../components/ingestion-operations";
 import { useIngestionOverview } from "../hooks/use-ingestion-overview";
 
@@ -8,16 +11,18 @@ export function IngestionOperationsPage() {
   const ingestion = useIngestionOverview();
 
   return (
-    <PageLayout
-      description="Track crawler agents, pipeline health, and recent ingestion runs in real time."
-      title={
-        <span className="flex items-center gap-2">
-          Ingestion monitor
-          <LiveBadge status={ingestion.connectionStatus} />
-        </span>
-      }
-    >
-      <IngestionOperations data={ingestion.data} isPending={ingestion.isPending} />
-    </PageLayout>
+    <ListPage>
+      <PageToolbar>
+        <PageToolbarActions>
+          <ConnectionStatus status={ingestion.connectionStatus} />
+        </PageToolbarActions>
+      </PageToolbar>
+      <PageHeader
+        description="Crawler agents, the health of the pipeline and the latest runs, in real time."
+        title="Ingestion monitor"
+      />
+      <IngestionOperations data={ingestion.data} />
+      <IngestionRunsTable isPageList />
+    </ListPage>
   );
 }

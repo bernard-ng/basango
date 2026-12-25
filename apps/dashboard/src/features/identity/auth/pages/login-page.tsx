@@ -1,4 +1,5 @@
-import { AuthPageLayout } from "../components/auth-page-layout";
+import { AuthLayout } from "#dashboard/app/components/auth-layout";
+
 import { LoginForm } from "../components/login-form";
 
 type LoginPageProps = {
@@ -7,8 +8,8 @@ type LoginPageProps = {
 
 export function LoginPage({ returnTo }: LoginPageProps) {
   return (
-    <AuthPageLayout>
+    <AuthLayout>
       <LoginForm returnTo={returnTo} />
-    </AuthPageLayout>
+    </AuthLayout>
   );
 }

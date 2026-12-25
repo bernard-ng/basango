@@ -1,55 +1,62 @@
-import { type ColumnDef, type Table as TanStackTable, flexRender } from "@tanstack/react-table";
+import { flexRender } from "@tanstack/react-table";
 
-import { TableBody, TableCell, TableRow } from "../table";
+import type { DataTableInstance } from "./data-table-contracts";
+import { DataTableEmpty } from "./data-table-empty";
+import { DataTableBody, DataTableCell, DataTableRow } from "./data-table-parts";
 import { DataTableRowsSkeleton } from "./data-table-rows-skeleton";
 
-type DataTableRowsProps<TData, TValue> = {
-  columns: ColumnDef<TData, TValue>[];
+type DataTableRowsProps<TData> = {
   emptyDescription?: string;
   emptyTitle?: string;
   isLoading?: boolean;
-  table: TanStackTable<TData>;
+  table: DataTableInstance<TData>;
 };
 
-export function DataTableRows<TData, TValue>({
-  columns,
-  emptyDescription = "No data matches the current filters.",
-  emptyTitle = "No results",
+export function DataTableRows<TData>({
+  emptyDescription,
+  emptyTitle,
   isLoading = false,
   table,
-}: DataTableRowsProps<TData, TValue>) {
+}: DataTableRowsProps<TData>) {
+  const columnCount = table.getVisibleLeafColumns().length;
+
   if (isLoading) {
-    return <DataTableRowsSkeleton columns={columns.length} />;
+    return <DataTableRowsSkeleton columns={columnCount} />;
   }
 
   const rows = table.getRowModel().rows;
 
   if (rows.length === 0) {
     return (
-      <TableBody>
-        <TableRow>
-          <TableCell className="h-32 text-center" colSpan={columns.length}>
-            <div className="flex flex-col gap-1">
-              <span className="font-medium">{emptyTitle}</span>
-              <span className="text-sm text-muted-foreground">{emptyDescription}</span>
-            </div>
-          </TableCell>
-        </TableRow>
-      </TableBody>
+      <DataTableBody>
+        <DataTableRow>
+          <DataTableCell className="whitespace-normal" colSpan={columnCount}>
+            <DataTableEmpty
+              emptyDescription={emptyDescription}
+              emptyTitle={emptyTitle}
+              table={table}
+            />
+          </DataTableCell>
+        </DataTableRow>
+      </DataTableBody>
     );
   }
 
   return (
-    <TableBody className="bg-background">
+    <DataTableBody>
       {rows.map((row) => (
-        <TableRow data-state={row.getIsSelected() ? "selected" : undefined} key={row.id}>
+        <DataTableRow data-state={row.getIsSelected() ? "selected" : undefined} key={row.id}>
           {row.getVisibleCells().map((cell) => (
-            <TableCell key={cell.id}>
+            <DataTableCell
+              data-align={cell.column.columnDef.meta?.align}
+              data-width={cell.column.columnDef.meta?.width}
+              key={cell.id}
+            >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
-            </TableCell>
+            </DataTableCell>
           ))}
-        </TableRow>
+        </DataTableRow>
       ))}
-    </TableBody>
+    </DataTableBody>
   );
 }

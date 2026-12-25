@@ -1,19 +1,11 @@
-import { formatDistanceToNowStrict } from "date-fns";
+import { format, formatDistanceToNowStrict } from "date-fns";
 
 export function relativeTime(date: Date) {
   return formatDistanceToNowStrict(new Date(date), { addSuffix: true });
 }
 
-export function stateVariant(state: string) {
-  if (state === "failed" || state === "offline") {
-    return "destructive" as const;
-  }
-
-  if (state === "completed" || state === "idle") {
-    return "secondary" as const;
-  }
-
-  return "default" as const;
+export function formatDateTime(date: Date) {
+  return format(new Date(date), "MMM d, yyyy HH:mm:ss");
 }
 
 export function formatDuration(durationMs: number | null) {

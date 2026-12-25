@@ -25,7 +25,6 @@ export type ThroughputPoint = Pick<IngestionMetrics, "delivered" | "discovered" 
 };
 
 export type PipelinePoint = {
-  color: string;
   stage: string;
   value: number;
 };

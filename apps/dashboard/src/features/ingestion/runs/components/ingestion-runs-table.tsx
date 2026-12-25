@@ -1,64 +1,50 @@
 "use client";
 
-import { INGESTION_RUN_STATES, type IngestionRunState } from "@basango/domain/models";
 import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
 import { Button } from "@basango/ui/components/button";
-import { DataTable, DataTableToolbar } from "@basango/ui/components/data-table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@basango/ui/components/select";
+import { DataTable } from "@basango/ui/components/data-table";
+import { TableToolbar } from "@basango/ui/components/table-toolbar/table-toolbar";
 import { useTableStore } from "@basango/ui/stores/table-store";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { ColumnDef, Table } from "@tanstack/react-table";
-import { useMemo } from "react";
 
 import { useTRPC } from "#dashboard/app/trpc/client";
 
-import { buildIngestionRunsQuery, resolveIngestionRunStates } from "../ingestion-runs-query";
-import type { IngestionRun } from "../types";
+import { runStateOptions } from "../../shared/ingestion-states";
+import { buildIngestionRunsQuery } from "../ingestion-runs-query";
 import { IngestionLifecycleCleanup } from "./ingestion-lifecycle-cleanup";
 import { IngestionRunsBulkActions } from "./ingestion-runs-bulk-actions";
-import { createIngestionRunColumns } from "./ingestion-runs-columns";
+import { ingestionRunColumns } from "./ingestion-runs-columns";
 
 const DEFAULT_TABLE_ID = "operations.recent-runs";
 
-const stateLabels: Record<IngestionRunState, string> = {
-  completed: "Completed",
-  failed: "Failed",
-  preparing: "Preparing",
-  running: "Running",
-};
+const stateFacets = [{ columnId: "state", options: runStateOptions, title: "Status" }];
+const stateViews = { allLabel: "All runs", columnId: "state", options: runStateOptions };
 
 type IngestionRunsTableProps = {
   agentId?: string;
-  allowLifecycleCleanup?: boolean;
+  /** The list is what the page is about: its states and its cleanup go to the page bar. */
+  isPageList?: boolean;
   realtime?: boolean;
   refetchInterval?: false | number;
   sourceId?: string;
   tableId?: string;
 };
 
-type RunStateFilterProps = {
-  table: Table<IngestionRun>;
-};
-
 export function IngestionRunsTable({
   agentId,
-  allowLifecycleCleanup = false,
+  isPageList = false,
   realtime = true,
   refetchInterval = false,
   sourceId,
   tableId = DEFAULT_TABLE_ID,
 }: IngestionRunsTableProps) {
   const trpc = useTRPC();
-  const store = useTableStore(tableId, {
+  const initialState = {
+    columnVisibility: hiddenColumns({ agentId, sourceId }),
     pagination: { pageIndex: 0, pageSize: 10 },
     sorting: [{ desc: true, id: "lastSignalAt" }],
-  });
+  };
+  const store = useTableStore(tableId, initialState);
   const queryInput = buildIngestionRunsQuery(store, sourceId, agentId);
   const transportOptions = realtime ? { trpc: { context: { realtime: true } } } : {};
   const listRuns = useQuery({
@@ -71,12 +57,11 @@ export function IngestionRunsTable({
     placeholderData: keepPreviousData,
     refetchInterval,
   });
-  const columns = useMemo<ColumnDef<IngestionRun>[]>(() => createIngestionRunColumns(), []);
 
   return (
     <>
       {listRuns.isError ? (
-        <Alert className="mb-4" variant="destructive">
+        <Alert variant="destructive">
           <AlertTitle>Recent runs could not be loaded</AlertTitle>
           <AlertDescription className="flex items-center justify-between gap-3">
             <span>Check the API connection and try again.</span>
@@ -87,74 +72,59 @@ export function IngestionRunsTable({
         </Alert>
       ) : null}
       <DataTable
-        columns={columns}
+        columns={ingestionRunColumns}
         data={listRuns.data?.items ?? []}
         emptyDescription="Runs will appear when an agent begins collecting."
         emptyTitle="No ingestion runs"
         getRowId={(run) => run.id}
-        height="h-[34rem]"
+        initialState={initialState}
         loading={listRuns.isPending}
         pageCount={listRuns.data?.pagination.pages ?? 1}
         rowCount={listRuns.data?.pagination.total}
         tableId={tableId}
-        toolbar={({ store: tableStore, table }) => (
-          <DataTableToolbar
-            filterPlaceholder={
-              sourceId
-                ? "Search agent or error…"
-                : agentId
-                  ? "Search source or error…"
-                  : "Search source, agent, or error…"
-            }
-            filters={(currentTable) => <RunStateFilter table={currentTable} />}
-            store={tableStore}
-            table={table}
+        toolbar={(toolbar) => (
+          <TableToolbar
+            {...toolbar}
+            bulkActions={<IngestionRunsBulkActions table={toolbar.table} />}
+            facets={stateFacets}
+            searchPlaceholder={searchPlaceholder({ agentId, sourceId })}
+            views={isPageList ? stateViews : undefined}
           >
-            <IngestionRunsBulkActions
-              runIds={table
-                .getRowModel()
-                .rows.filter((row) => tableStore.rowSelection[row.id])
-                .map((row) => row.id)}
-              table={table}
-            />
-            {allowLifecycleCleanup ? (
+            {isPageList ? (
               <IngestionLifecycleCleanup
                 onCleaned={() => {
-                  table.resetRowSelection();
-                  table.setPageIndex(0);
+                  toolbar.table.resetRowSelection();
+                  toolbar.table.setPageIndex(0);
                 }}
               />
             ) : null}
-          </DataTableToolbar>
+          </TableToolbar>
         )}
       />
     </>
   );
 }
 
-function RunStateFilter({ table }: RunStateFilterProps) {
-  const stateColumn = table.getColumn("state");
-  const states = resolveIngestionRunStates(stateColumn?.getFilterValue());
-  const selectedState = states[0] ?? "all";
+type RunsOwner = Pick<IngestionRunsTableProps, "agentId" | "sourceId">;
 
-  return (
-    <Select
-      onValueChange={(value) => {
-        stateColumn?.setFilterValue(value === "all" ? undefined : [value]);
-      }}
-      value={selectedState}
-    >
-      <SelectTrigger className="w-40" size="sm">
-        <SelectValue placeholder="All statuses" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">All statuses</SelectItem>
-        {INGESTION_RUN_STATES.map((state) => (
-          <SelectItem key={state} value={state}>
-            {stateLabels[state]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+/** The counts that say the least start hidden, and more of them where the list shares the page with a panel. */
+function hiddenColumns({ agentId, sourceId }: RunsOwner): Record<string, boolean> {
+  const isPartOfRecord = Boolean(agentId ?? sourceId);
+
+  return {
+    agentId: !agentId,
+    articlesDiscovered: !sourceId,
+    articlesFailed: !sourceId,
+    articlesPersisted: !isPartOfRecord,
+    articlesProcessed: false,
+    articlesSkipped: false,
+  };
+}
+
+function searchPlaceholder({ agentId, sourceId }: RunsOwner): string {
+  if (sourceId) {
+    return "Search agent or error";
+  }
+
+  return agentId ? "Search source or error" : "Search source, agent or error";
 }

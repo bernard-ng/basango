@@ -1,29 +1,52 @@
 "use client";
 
-import {
-  INGESTION_RUN_STATES,
-  type IngestionRunState,
-  type IngestionRunsQuery,
-} from "@basango/domain/models";
+import type { IngestionRunState, IngestionRunsQuery } from "@basango/domain/models";
 import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
 import { Button } from "@basango/ui/components/button";
+import { EmptyState } from "@basango/ui/components/empty-state";
+import { ListFooter } from "@basango/ui/components/list-footer";
+import {
+  PageToolbar,
+  PageToolbarActions,
+  ToolbarIconButton,
+} from "@basango/ui/components/page-toolbar";
+import { PillGroup, type PillOption } from "@basango/ui/components/pill-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@basango/ui/components/select";
 import { Skeleton } from "@basango/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon, TimerIcon } from "lucide-react";
+import { RefreshCwIcon, TimerIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { PageLayout } from "#dashboard/app/components/page-layout";
 import { useTRPC } from "#dashboard/app/trpc/client";
-import { IngestionEmptyState } from "#dashboard/features/ingestion/shared/components/ingestion-empty-state";
 
+import { runStateOptions } from "../../shared/ingestion-states";
+import { CrawlHistoryLegend } from "../components/crawl-history-legend";
 import { CrawlHistoryTimeline } from "../components/crawl-history-timeline";
-import { CrawlHistoryLegend, CrawlHistoryToolbar } from "../components/crawl-history-toolbar";
 import { CRAWL_HISTORY_PAGE_SIZE, type CrawlHistorySort } from "../crawl-history-model";
+
+type RunStateChoice = IngestionRunState | "all";
+
+const stateOptions: readonly PillOption<RunStateChoice>[] = [
+  { label: "All runs", value: "all" },
+  ...runStateOptions,
+];
+
+const sortLabels: Record<CrawlHistorySort, string> = {
+  latest: "Latest first",
+  slowest: "Slowest first",
+  work: "Most work first",
+};
 
 export function CrawlHistoryPage() {
   const trpc = useTRPC();
   const [page, setPage] = useState(1);
-  const [state, setState] = useState<IngestionRunState | "all">("all");
+  const [state, setState] = useState<RunStateChoice>("all");
   const [sort, setSort] = useState<CrawlHistorySort>("latest");
   const queryInput = useMemo(() => buildHistoryQuery({ page, sort, state }), [page, sort, state]);
   const history = useQuery({
@@ -37,35 +60,40 @@ export function CrawlHistoryPage() {
   const runs = history.data?.items ?? [];
   const pagination = history.data?.pagination;
 
-  function handleState(value: string | null) {
-    setPage(1);
-    setState(isRunState(value) ? value : "all");
-  }
-
-  function handleSort(value: string | null) {
-    setPage(1);
-    setSort(isHistorySort(value) ? value : "latest");
-  }
-
   return (
-    <PageLayout
-      actions={
-        <Button
-          disabled={history.isFetching}
-          onClick={() => history.refetch()}
-          size="sm"
-          variant="outline"
-        >
-          <RefreshCwIcon className={history.isFetching ? "animate-spin" : undefined} />
-          Refresh
-        </Button>
-      }
-      className="h-[calc(100dvh-6rem)] min-h-144 overflow-hidden"
-      description="Compare crawl duration and article workload across sources, then inspect when every job ran."
-      title="Timeline"
-    >
+    <main className="-mb-4 flex h-[calc(var(--app-viewport-height)-5rem)] min-h-120 flex-col">
+      <PageToolbar>
+        <PillGroup
+          label="Status of the runs"
+          onChange={(value) => {
+            setPage(1);
+            setState(value);
+          }}
+          options={stateOptions}
+          value={state}
+        />
+        <PageToolbarActions>
+          <SortSelect
+            onChange={(value) => {
+              setPage(1);
+              setSort(value);
+            }}
+            value={sort}
+          />
+          <ToolbarIconButton
+            disabled={history.isFetching}
+            label="Refresh"
+            onClick={() => history.refetch()}
+            type="button"
+          >
+            <RefreshCwIcon className={history.isFetching ? "animate-spin" : undefined} />
+          </ToolbarIconButton>
+        </PageToolbarActions>
+      </PageToolbar>
+      <h1 className="sr-only">Timeline</h1>
+
       {history.isError ? (
-        <Alert variant="destructive">
+        <Alert className="my-4" variant="destructive">
           <AlertTitle>Timeline could not be loaded</AlertTitle>
           <AlertDescription className="flex items-center justify-between gap-3">
             <span>Check the API connection and try again.</span>
@@ -76,74 +104,77 @@ export function CrawlHistoryPage() {
         </Alert>
       ) : null}
 
-      <section className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CrawlHistoryLegend />
-          <CrawlHistoryToolbar
-            onSortChange={handleSort}
-            onStateChange={handleState}
-            sort={sort}
-            state={state}
-          />
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
+      <div className="-mx-4 flex min-h-0 flex-1 flex-col border-t">
+        <div className="min-h-0 flex-1">
           {history.isPending ? (
             <TimelineSkeleton />
           ) : runs.length > 0 ? (
-            <div className="min-h-0 flex-1">
-              <CrawlHistoryTimeline runs={runs} />
-            </div>
+            <CrawlHistoryTimeline runs={runs} />
           ) : (
-            <IngestionEmptyState
-              className="min-h-0"
-              description="Try another filter, or wait until an agent begins collecting from a source."
-              icon={TimerIcon}
-              title="No crawl jobs found"
+            <EmptyState
+              className="h-full border-0"
+              description="Try another status, or wait until an agent begins collecting from a source."
+              icon={<TimerIcon />}
+              title="No crawl jobs"
             />
           )}
-          <div className="flex shrink-0 items-center justify-between gap-4 border-t px-4 py-3 text-xs text-muted-foreground">
-            <span>
-              {pagination
-                ? `${pagination.total.toLocaleString()} total jobs · page ${pagination.current} of ${pagination.pages}`
-                : "Loading job count…"}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                aria-label="Previous page"
-                disabled={!pagination || pagination.current <= 1 || history.isFetching}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                size="icon-sm"
-                variant="outline"
-              >
-                <ChevronLeftIcon />
-              </Button>
-              <Button
-                aria-label="Next page"
-                disabled={
-                  !pagination || pagination.current >= pagination.pages || history.isFetching
-                }
-                onClick={() => setPage((current) => current + 1)}
-                size="icon-sm"
-                variant="outline"
-              >
-                <ChevronRightIcon />
-              </Button>
-            </div>
-          </div>
         </div>
-      </section>
-    </PageLayout>
+        <div className="flex shrink-0 flex-col gap-2 border-t px-4 pt-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
+          <CrawlHistoryLegend />
+          {pagination ? (
+            <ListFooter
+              isFetching={history.isFetching}
+              onPageChange={setPage}
+              page={pagination.current}
+              pageCount={pagination.pages}
+              pageSize={CRAWL_HISTORY_PAGE_SIZE}
+              total={pagination.total}
+            />
+          ) : null}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+type SortSelectProps = {
+  onChange: (sort: CrawlHistorySort) => void;
+  value: CrawlHistorySort;
+};
+
+function SortSelect({ onChange, value }: SortSelectProps) {
+  return (
+    <Select
+      items={sortLabels}
+      onValueChange={(sort) => {
+        if (sort) {
+          onChange(sort);
+        }
+      }}
+      value={value}
+    >
+      <SelectTrigger
+        aria-label="Sort the runs"
+        className="rounded-full text-sm data-[size=default]:h-7"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end" alignItemWithTrigger={false}>
+        <SelectItem value="latest">{sortLabels.latest}</SelectItem>
+        <SelectItem value="slowest">{sortLabels.slowest}</SelectItem>
+        <SelectItem value="work">{sortLabels.work}</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 
 function TimelineSkeleton() {
   return (
-    <div className="grid h-full gap-3 p-4">
-      <Skeleton className="h-10 w-full" />
-      {Array.from({ length: 7 }, (_, index) => (
-        <div className="flex h-12 items-center gap-4" key={index}>
-          <Skeleton className="h-6 w-64" />
-          <Skeleton className="h-8 flex-1" />
+    <div aria-busy="true" className="flex flex-col gap-3 p-4">
+      {Array.from({ length: 9 }, (_, index) => (
+        <div className="flex h-7 items-center gap-6" key={index}>
+          <Skeleton className="h-4 w-64" />
+          <Skeleton className="h-5 flex-1" />
         </div>
       ))}
     </div>
@@ -157,7 +188,7 @@ function buildHistoryQuery({
 }: {
   page: number;
   sort: CrawlHistorySort;
-  state: IngestionRunState | "all";
+  state: RunStateChoice;
 }): IngestionRunsQuery {
   const states = state === "all" ? undefined : [state];
   const filters = states ? { states } : undefined;
@@ -172,12 +203,4 @@ function buildHistoryQuery({
     page: { current: page, limit: CRAWL_HISTORY_PAGE_SIZE },
     sort: { direction: "desc", field: sortFields[sort] },
   };
-}
-
-function isRunState(value: string | null): value is IngestionRunState {
-  return value !== null && INGESTION_RUN_STATES.includes(value as IngestionRunState);
-}
-
-function isHistorySort(value: string | null): value is CrawlHistorySort {
-  return value === "latest" || value === "slowest" || value === "work";
 }

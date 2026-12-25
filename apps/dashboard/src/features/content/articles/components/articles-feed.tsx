@@ -47,12 +47,13 @@ function PaginatedArticlesFeed({ category, sourceId }: PaginatedArticlesFeedProp
   return (
     <ArticleGrid
       articles={query.data?.items ?? []}
-      emptyMessage="No articles match your filters yet."
+      emptyMessage="Nothing matches this category yet."
       error={query.error}
       isError={query.isError}
       isFetching={query.isFetching}
       isPending={query.isPending}
       onPageChange={setPage}
+      pageSize={ARTICLE_PAGE_SIZE}
       pagination={query.data?.meta}
     />
   );

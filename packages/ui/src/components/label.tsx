@@ -1,9 +1,8 @@
-"use client";
+import type { ComponentProps } from "react";
 
-import { cn } from "@basango/ui/lib/utils";
-import * as React from "react";
+import { cn } from "../lib/utils";
 
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+function Label({ className, ...props }: ComponentProps<"label">) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Consumers provide htmlFor or nest the associated control.
     <label

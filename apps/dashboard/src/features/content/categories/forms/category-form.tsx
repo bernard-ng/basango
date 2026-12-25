@@ -2,6 +2,7 @@
 
 import type { RouterOutputs } from "@basango/api/trpc/routers/_app";
 import { updateCategorySchema } from "@basango/domain/models";
+import { DialogFooter } from "@basango/ui/components/dialog";
 import {
   Field,
   FieldDescription,
@@ -199,9 +200,11 @@ export function CategoryForm({ category, onSuccess }: CategoryFormProps) {
         />
       </FieldGroup>
 
-      <SubmitButton className="w-full" isSubmitting={isPending} type="submit">
-        {category ? "Save category" : "Create category"}
-      </SubmitButton>
+      <DialogFooter>
+        <SubmitButton isSubmitting={isPending} type="submit">
+          {category ? "Save category" : "Create category"}
+        </SubmitButton>
+      </DialogFooter>
     </form>
   );
 }

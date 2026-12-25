@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@basango/ui/components/dialog";
@@ -92,9 +93,11 @@ export function UserPasswordDialog({ onOpenChange, open, user }: UserPasswordDia
               )}
             />
           </FieldGroup>
-          <SubmitButton className="w-full" isSubmitting={setPassword.isPending} type="submit">
-            Update password
-          </SubmitButton>
+          <DialogFooter>
+            <SubmitButton isSubmitting={setPassword.isPending} type="submit">
+              Update password
+            </SubmitButton>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

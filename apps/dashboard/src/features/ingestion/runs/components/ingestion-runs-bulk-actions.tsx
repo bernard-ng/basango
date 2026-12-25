@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@basango/ui/components/button";
-import type { Table } from "@tanstack/react-table";
+import type { DataTableInstance } from "@basango/ui/components/data-table";
+import { BulkActionButton } from "@basango/ui/components/table-toolbar/bulk-action-button";
 import { CircleCheckIcon, CircleXIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
@@ -10,19 +10,14 @@ import type { IngestionRun, IngestionRunAction } from "../types";
 import { IngestionRunActionDialog } from "./ingestion-run-action-dialog";
 
 type IngestionRunsBulkActionsProps = {
-  runIds: string[];
-  table: Table<IngestionRun>;
+  table: DataTableInstance<IngestionRun>;
 };
 
-export function IngestionRunsBulkActions({ runIds, table }: IngestionRunsBulkActionsProps) {
+export function IngestionRunsBulkActions({ table }: IngestionRunsBulkActionsProps) {
   const [action, setAction] = useState<IngestionRunAction | undefined>(undefined);
   const { closeRuns, deleteRuns } = useIngestionRunActions();
-  const selectedCount = runIds.length;
+  const runIds = table.getSelectedRowModel().rows.map((row) => row.id);
   const isPending = closeRuns.isPending || deleteRuns.isPending;
-
-  if (selectedCount === 0) {
-    return null;
-  }
 
   function finishAction() {
     table.resetRowSelection();
@@ -46,42 +41,21 @@ export function IngestionRunsBulkActions({ runIds, table }: IngestionRunsBulkAct
 
   return (
     <>
-      <span className="text-xs text-muted-foreground">
-        {selectedCount} {selectedCount === 1 ? "run" : "runs"} selected
-      </span>
-      <Button
-        disabled={isPending}
-        onClick={() => setAction("completed")}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
+      <BulkActionButton disabled={isPending} onClick={() => setAction("completed")}>
         <CircleCheckIcon />
         Mark completed
-      </Button>
-      <Button
-        disabled={isPending}
-        onClick={() => setAction("failed")}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
+      </BulkActionButton>
+      <BulkActionButton disabled={isPending} onClick={() => setAction("failed")}>
         <CircleXIcon />
         Mark failed
-      </Button>
-      <Button
-        disabled={isPending}
-        onClick={() => setAction("delete")}
-        size="sm"
-        type="button"
-        variant="destructive"
-      >
+      </BulkActionButton>
+      <BulkActionButton disabled={isPending} isDestructive onClick={() => setAction("delete")}>
         <Trash2Icon />
         Delete history
-      </Button>
+      </BulkActionButton>
       <IngestionRunActionDialog
         action={action}
-        count={selectedCount}
+        count={runIds.length}
         isPending={isPending}
         onConfirm={confirmAction}
         onOpenChange={(open) => {

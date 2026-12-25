@@ -1,109 +1,75 @@
 "use client";
 
-import { RouterOutputs } from "@basango/api/trpc/routers/_app";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@basango/ui/components/card";
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@basango/ui/components/chart";
+import type { RouterOutputs } from "@basango/api/trpc/routers/_app";
+import { CardFrame } from "@basango/ui/components/card-frame";
 import { Progress } from "@basango/ui/components/progress";
+import { RecordLink } from "@basango/ui/components/record-list";
+import { Skeleton } from "@basango/ui/components/skeleton";
+import { formatPercent } from "@basango/ui/lib/format";
+import { Link } from "@tanstack/react-router";
 
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "#dashboard/app/components/recharts";
-import { formatDate, formatNumber } from "#dashboard/app/utils/formatters";
-
-const chartConfig = {
-  count: {
-    color: "var(--chart-2)",
-    label: "Articles",
-  },
-  views: {
-    label: "Articles",
-  },
-} satisfies ChartConfig;
+import { formatNumber } from "#dashboard/app/utils/formatters";
+import { AreaChart } from "#dashboard/features/content/shared/components/area-chart";
 
 type SourceCardProps = {
   source: RouterOutputs["sources"]["list"]["items"][number];
 };
 
+/** One source: its recent publications and how much of its archive is collected. The whole card opens it. */
 export function SourceCard({ source }: SourceCardProps) {
-  const coveragePercent = source.coveragePercent;
+  const { coveragePercent } = source;
   const hasCoverage = coveragePercent !== null && coveragePercent !== undefined;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{source.name}</CardTitle>
-        <CardDescription>{source.id}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ChartContainer config={chartConfig}>
-          <AreaChart accessibilityLayer data={source.publications?.items}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-            <XAxis
-              axisLine={false}
-              dataKey="date"
-              minTickGap={32}
-              tickFormatter={(value) => formatDate(String(value))}
-              tickLine={false}
-              tickMargin={8}
-            />
-            <YAxis
-              allowDecimals={false}
-              axisLine={false}
-              tickFormatter={(value) => formatNumber(Number(value))}
-              tickLine={false}
-              width={48}
-            />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  labelFormatter={(value) => formatDate(String(value), "PP")}
-                  nameKey="count"
-                />
-              }
-              cursor={{ stroke: "var(--border)", strokeDasharray: "4 4" }}
-            />
-            <Area
-              dataKey="count"
-              fill="var(--color-count)"
-              fillOpacity={0.15}
-              stroke="var(--color-count)"
-              strokeWidth={2}
-              type="monotone"
-            />
-          </AreaChart>
-        </ChartContainer>
-      </CardContent>
-      <CardFooter className="flex-col items-start text-sm">
-        {hasCoverage ? (
-          <div className="w-full space-y-2">
-            <div className="flex items-center justify-between gap-3 font-medium">
-              <span>Archive coverage</span>
-              <span>{coveragePercent}%</span>
-            </div>
-            <Progress aria-label={`${source.name} archive coverage`} value={coveragePercent} />
-            <div className="text-muted-foreground leading-none">
-              {formatNumber(source.articles)} of about{" "}
-              {formatNumber(source.estimatedArticles ?? undefined)} articles
-            </div>
-          </div>
-        ) : (
-          <div className="w-full space-y-2">
-            <div className="font-medium">{formatNumber(source.articles)} articles crawled</div>
-            <Progress aria-hidden="true" value={0} />
-            <div className="text-muted-foreground leading-none">Coverage estimate unavailable</div>
-          </div>
-        )}
-      </CardFooter>
-    </Card>
+    <CardFrame
+      className="relative flex min-w-0 flex-col transition-colors duration-150 focus-within:bg-row-hover hover:bg-row-hover"
+      render={<article />}
+    >
+      <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
+        <div className="min-w-0">
+          <h2 className="truncate font-medium text-sm">
+            <RecordLink
+              className="after:rounded-xl"
+              render={<Link params={{ id: source.id }} search={{}} to="/sources/$id" />}
+            >
+              {source.displayName ?? source.name}
+            </RecordLink>
+          </h2>
+          <p className="truncate text-muted-foreground text-xs">{source.name}</p>
+        </div>
+        <p className="shrink-0 text-right">
+          <span className="block font-semibold text-sm tabular-nums">
+            {formatNumber(source.articles)}
+          </span>
+          <span className="block text-muted-foreground text-xs">articles</span>
+        </p>
+      </div>
+      <div className="px-4 pt-3 pb-1">
+        <AreaChart data={source.publications?.items ?? []} isCompact />
+      </div>
+      <div className="mt-auto flex flex-col gap-1.5 border-t px-4 py-3 text-xs">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-muted-foreground">Archive coverage</span>
+          <span className="font-medium tabular-nums">
+            {hasCoverage ? formatPercent(coveragePercent) : "No estimate"}
+          </span>
+        </div>
+        <Progress
+          aria-label={`${source.name} archive coverage`}
+          value={hasCoverage ? coveragePercent : 0}
+        />
+      </div>
+    </CardFrame>
+  );
+}
+
+export function SourceCardSkeleton() {
+  return (
+    <CardFrame className="flex flex-col gap-3 p-4">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-3 w-full" />
+    </CardFrame>
   );
 }

@@ -1,26 +1,25 @@
 "use client";
 
-import { type ColumnDef, type Row, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { type ReactNode, useMemo } from "react";
+import { type Row, getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 
-import { cn } from "../../lib/utils";
 import { type TableStateDefaults, useTableStore } from "../../stores/table-store";
 import { Table } from "../table";
+import type { DataTableColumnDef, DataTableToolbarProps } from "./data-table-contracts";
 import { DataTableHeader } from "./data-table-header";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableRows } from "./data-table-rows";
-import type { DataTableToolbarProps } from "./data-table-toolbar";
 
-export type DataTableProps<TData, TValue> = {
-  columns: ColumnDef<TData, TValue>[];
+export type DataTableProps<TData> = {
+  columns: DataTableColumnDef<TData>[];
   data?: TData[];
   emptyDescription?: string;
   emptyTitle?: string;
   getRowId?: (originalRow: TData, index: number, parent?: Row<TData>) => string;
-  height?: string;
   initialState?: TableStateDefaults;
   loading?: boolean;
   pageCount?: number;
+  /** The rows of the whole list. */
   rowCount?: number;
   tableId: string;
   toolbar?: (props: DataTableToolbarProps<TData>) => ReactNode;
@@ -28,27 +27,30 @@ export type DataTableProps<TData, TValue> = {
 
 const emptyData: never[] = [];
 
-export function DataTable<TData, TValue>({
+/** A list with server-driven sorting, filters and pages. It rests on the page, without a card around it. */
+export function DataTable<TData>({
   columns,
   data = emptyData,
   emptyDescription,
   emptyTitle,
   getRowId,
-  height = "h-[32rem]",
   initialState,
   loading = false,
   pageCount,
   rowCount,
   tableId,
   toolbar: Toolbar,
-}: DataTableProps<TData, TValue>) {
-  const stableColumns = useMemo(() => columns, [columns]);
+}: DataTableProps<TData>) {
   const store = useTableStore(tableId, initialState);
   const table = useReactTable({
-    columns: stableColumns,
+    columns,
     data,
     getCoreRowModel: getCoreRowModel(),
     getRowId,
+    initialState: {
+      columnVisibility: initialState?.columnVisibility ?? {},
+      sorting: initialState?.sorting ?? [],
+    },
     manualFiltering: true,
     manualPagination: true,
     manualSorting: true,
@@ -70,28 +72,22 @@ export function DataTable<TData, TValue>({
     },
   });
 
-  const isFiltered = Boolean(store.globalFilter) || store.columnFilters.length > 0;
-
   return (
-    <div className="flex flex-col gap-4">
-      {Toolbar?.({ store, table })}
-      <Table
-        containerClassName={cn(
-          "w-full overflow-auto rounded-lg border bg-background shadow-xs",
-          height,
-          isFiltered && "border-2 border-dashed border-amber-500/80",
-        )}
-      >
-        <DataTableHeader table={table} />
-        <DataTableRows
-          columns={stableColumns}
-          emptyDescription={emptyDescription}
-          emptyTitle={emptyTitle}
-          isLoading={loading}
-          table={table}
-        />
-      </Table>
-      <DataTablePagination table={table} totalRows={rowCount} />
+    <div className="flex min-w-0 flex-col gap-4" data-slot="data-table">
+      {Toolbar?.({ rowCount, store, table })}
+      {/* A little wider than the page, so that the block behind a row goes past its text while the text stays under the title. */}
+      <div className="-mx-2 w-[calc(100%+1rem)] in-[main>[data-slot=data-table]]:-mx-4 in-[main>[data-slot=data-table]]:w-[calc(100%+2rem)]">
+        <Table>
+          <DataTableHeader table={table} />
+          <DataTableRows
+            emptyDescription={emptyDescription}
+            emptyTitle={emptyTitle}
+            isLoading={loading}
+            table={table}
+          />
+        </Table>
+      </div>
+      <DataTablePagination rowCount={rowCount} table={table} />
     </div>
   );
 }

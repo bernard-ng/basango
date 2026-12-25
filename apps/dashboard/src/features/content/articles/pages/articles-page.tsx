@@ -1,16 +1,21 @@
-import { PageLayout } from "#dashboard/app/components/page-layout";
+import { ListPage } from "@basango/ui/components/list-page";
+import { PageHeader } from "@basango/ui/components/page-header";
+import { PageToolbar } from "@basango/ui/components/page-toolbar";
 
 import { ArticlesFeed } from "../components/articles-feed";
-import { CategoriesCarousel } from "../components/categories-carousel";
+import { CategoryPills } from "../components/category-pills";
 
 export function ArticlesPage() {
   return (
-    <PageLayout
-      description="Browse collected articles and narrow the feed by category."
-      title="Articles"
-      toolbar={<CategoriesCarousel />}
-    >
+    <ListPage>
+      <PageToolbar>
+        <CategoryPills />
+      </PageToolbar>
+      <PageHeader
+        description="The articles Basango collected, most recent first."
+        title="Articles"
+      />
       <ArticlesFeed />
-    </PageLayout>
+    </ListPage>
   );
 }

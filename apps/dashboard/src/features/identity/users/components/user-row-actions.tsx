@@ -35,7 +35,7 @@ export function UserRowActions({ isCurrentUser, onAction, user }: UserRowActions
         <MoreHorizontalIcon />
         <span className="sr-only">Actions for {user.name}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem onClick={() => onAction("edit", user)}>
           <PencilIcon />
           Edit user

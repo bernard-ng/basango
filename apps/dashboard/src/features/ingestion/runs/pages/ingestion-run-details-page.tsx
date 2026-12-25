@@ -1,28 +1,35 @@
 "use client";
 
-import { Badge } from "@basango/ui/components/badge";
-import { buttonVariants } from "@basango/ui/components/button";
+import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
+import { PageHeader } from "@basango/ui/components/page-header";
+import { PageBackLink, PageToolbar, PageToolbarActions } from "@basango/ui/components/page-toolbar";
+import { usePageLabel } from "@basango/ui/components/page-toolbar-slots";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@basango/ui/components/card";
+  PanelPage,
+  PanelPageAside,
+  PanelPageBody,
+  PanelPageContent,
+  PanelPageTrigger,
+} from "@basango/ui/components/panel-page";
+import {
+  Property,
+  PropertyCard,
+  PropertyLink,
+  PropertyPanel,
+} from "@basango/ui/components/property-panel";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
-import { ArrowLeftIcon } from "lucide-react";
 
-import { Detail, DetailsSection } from "#dashboard/app/components/detail-list";
-import { DetailsPageHeader } from "#dashboard/app/components/details-page-header";
-import { PageLayout } from "#dashboard/app/components/page-layout";
 import { useTRPC } from "#dashboard/app/trpc/client";
+import { formatNumber } from "#dashboard/app/utils/formatters";
 
-import { PipelineStagesPanel, ThroughputPanel } from "../../operations/components/chart-panels";
-import { formatDuration, stateVariant } from "../../shared/ingestion-formatters";
+import { PipelineStagesCard } from "../../operations/components/pipeline-stages-card";
+import { ThroughputCard } from "../../operations/components/throughput-card";
+import { IngestionStateDot } from "../../shared/components/ingestion-state-dot";
+import { formatDateTime, formatDuration } from "../../shared/ingestion-formatters";
 import { IngestionRunActivityTable } from "../components/ingestion-run-activity-table";
 import { createRunDetailsModel } from "../run-details-model";
+import type { IngestionRun } from "../types";
 
 type IngestionRunDetailsPageProps = {
   runId: string;
@@ -42,76 +49,83 @@ export function IngestionRunDetailsPage({ runId }: IngestionRunDetailsPageProps)
   const model = createRunDetailsModel(detailsQuery.data);
   const isLive = run.state === "preparing" || run.state === "running";
 
+  usePageLabel(run.sourceId);
+
   return (
-    <PageLayout>
-      <div className="space-y-4">
-        <DetailsPageHeader
-          actions={
-            <Link className={buttonVariants({ variant: "outline" })} to="/ingestion">
-              <ArrowLeftIcon data-icon="inline-start" />
-              All runs
-            </Link>
-          }
-          description={
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={stateVariant(run.state)}>{run.state}</Badge>
-              <span className="text-sm text-muted-foreground">Agent {run.agentId}</span>
-            </div>
-          }
-          eyebrow="Ingestion run"
-          identifier={run.id}
-          title={run.sourceId}
-        />
-
-        <Card>
-          <CardContent className="grid gap-6 md:grid-cols-2">
-            <DetailsSection title="Timing">
-              <Detail label="Started">{formatRunDate(run.startedAt ?? run.createdAt)}</Detail>
-              <Detail label="Last activity">{formatRunDate(run.lastSignalAt)}</Detail>
-            </DetailsSection>
-            <DetailsSection title="Outcome">
-              <Detail label="Duration">{formatDuration(run.durationMs)}</Detail>
-              <Detail label="Delivered">{run.articlesDelivered.toLocaleString()}</Detail>
-            </DetailsSection>
-          </CardContent>
-        </Card>
-
-        {run.error ? (
-          <Card className="border-destructive/40 bg-destructive/5">
-            <CardHeader>
-              <CardTitle className="text-destructive">Run error</CardTitle>
-              <CardDescription className="wrap-break-word text-destructive/90">
-                {run.error}
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        ) : null}
-
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
-          <ThroughputPanel
-            data={model.throughputSeries}
-            description="Article increments across this run, from its first signal to its latest activity"
+    <PanelPage>
+      <PageToolbar>
+        <PageBackLink render={<Link to="/ingestion" />}>Back to ingestion</PageBackLink>
+        <IngestionStateDot state={run.state} />
+        <PageToolbarActions panel={<PanelPageTrigger name="the properties" />} />
+      </PageToolbar>
+      <PanelPageBody>
+        <PanelPageContent>
+          <PageHeader
+            description="What the crawler collected during this run."
+            title={run.sourceId}
           />
-          <PipelineStagesPanel
-            data={model.pipelineData}
-            description="Current article totals for this run only"
-          />
-        </div>
-
-        <section className="space-y-4">
-          <div>
-            <h2 className="font-semibold">Activity events</h2>
-            <p className="text-sm text-muted-foreground">
-              Every crawler signal recorded for this run, newest first.
-            </p>
+          {run.error ? (
+            <Alert variant="destructive">
+              <AlertTitle>The run reported an error</AlertTitle>
+              <AlertDescription className="wrap-break-word">{run.error}</AlertDescription>
+            </Alert>
+          ) : null}
+          <div className="grid gap-3 @6xl/main:grid-cols-3">
+            <ThroughputCard
+              className="@6xl/main:col-span-2"
+              data={model.throughputSeries}
+              description="Articles over the run, from its first signal to its latest one."
+            />
+            <PipelineStagesCard
+              data={model.pipelineData}
+              description="Articles of this run, as a share of what was discovered."
+            />
           </div>
-          <IngestionRunActivityTable isLive={isLive} runId={run.id} />
-        </section>
-      </div>
-    </PageLayout>
+          <section className="mt-2 flex flex-col gap-3">
+            <div>
+              <h2 className="type-title-part">Activity</h2>
+              <p className="text-muted-foreground text-sm">
+                Every signal the crawler sent during this run, newest first.
+              </p>
+            </div>
+            <IngestionRunActivityTable isLive={isLive} runId={run.id} />
+          </section>
+        </PanelPageContent>
+        <PanelPageAside>
+          <RunProperties run={run} />
+        </PanelPageAside>
+      </PanelPageBody>
+    </PanelPage>
   );
 }
 
-function formatRunDate(value: Date) {
-  return format(new Date(value), "MMM d, yyyy HH:mm:ss");
+function RunProperties({ run }: { run: IngestionRun }) {
+  return (
+    <PropertyPanel label="Run properties">
+      <PropertyCard title="Run">
+        <Property label="Status">
+          <IngestionStateDot state={run.state} />
+        </Property>
+        <Property label="Agent">
+          <PropertyLink render={<Link params={{ agentId: run.agentId }} to="/agents/$agentId" />}>
+            {run.agentId}
+          </PropertyLink>
+        </Property>
+        <Property label="Started">{formatDateTime(run.startedAt ?? run.createdAt)}</Property>
+        <Property label="Last activity">{formatDateTime(run.lastSignalAt)}</Property>
+        <Property label="Duration">{formatDuration(run.durationMs)}</Property>
+        <Property label="Identifier">
+          <span className="break-all font-mono text-2xs">{run.id}</span>
+        </Property>
+      </PropertyCard>
+      <PropertyCard title="Articles">
+        <Property label="Discovered">{formatNumber(run.articlesDiscovered)}</Property>
+        <Property label="Processed">{formatNumber(run.articlesProcessed ?? 0)}</Property>
+        <Property label="Persisted">{formatNumber(run.articlesPersisted)}</Property>
+        <Property label="Skipped">{formatNumber(run.articlesSkipped ?? 0)}</Property>
+        <Property label="Delivered">{formatNumber(run.articlesDelivered)}</Property>
+        <Property label="Failed">{formatNumber(run.articlesFailed)}</Property>
+      </PropertyCard>
+    </PropertyPanel>
+  );
 }

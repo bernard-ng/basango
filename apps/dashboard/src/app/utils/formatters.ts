@@ -12,20 +12,6 @@ export function formatNumber(value: number | undefined): string {
   return Intl.NumberFormat("en-US").format(value ?? 0);
 }
 
-export function getInitials(value: string) {
-  const formatted = value.toUpperCase().replace(/[\s.-]/g, "");
-
-  if (formatted.split(" ").length > 1) {
-    return `${formatted.charAt(0)}${formatted.charAt(1)}`;
-  }
-
-  if (value.length > 1) {
-    return formatted.charAt(0) + formatted.charAt(1);
-  }
-
-  return formatted.charAt(0);
-}
-
 export function formatRelativeTime(date: Date): string {
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);

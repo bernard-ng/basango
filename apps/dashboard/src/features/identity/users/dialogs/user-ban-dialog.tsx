@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@basango/ui/components/dialog";
@@ -29,6 +30,13 @@ import {
   banUserFormSchema,
   getBanDurationSeconds,
 } from "../user-form-schema";
+
+const durationLabels: Record<BanUserFormValues["duration"], string> = {
+  day: "24 hours",
+  month: "30 days",
+  permanent: "Permanent",
+  week: "7 days",
+};
 
 type UserBanDialogProps = {
   onOpenChange: (open: boolean) => void;
@@ -102,6 +110,7 @@ export function UserBanDialog({ onOpenChange, open, user }: UserBanDialogProps) 
                   <FieldLabel htmlFor={field.name}>Duration</FieldLabel>
                   <Select
                     disabled={banUser.isPending}
+                    items={durationLabels}
                     onValueChange={field.onChange}
                     value={field.value}
                   >
@@ -109,10 +118,11 @@ export function UserBanDialog({ onOpenChange, open, user }: UserBanDialogProps) 
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="day">24 hours</SelectItem>
-                      <SelectItem value="week">7 days</SelectItem>
-                      <SelectItem value="month">30 days</SelectItem>
-                      <SelectItem value="permanent">Permanent</SelectItem>
+                      {Object.entries(durationLabels).map(([duration, label]) => (
+                        <SelectItem key={duration} value={duration}>
+                          {label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
@@ -120,9 +130,11 @@ export function UserBanDialog({ onOpenChange, open, user }: UserBanDialogProps) 
               )}
             />
           </FieldGroup>
-          <SubmitButton className="w-full" isSubmitting={banUser.isPending} type="submit">
-            Ban account
-          </SubmitButton>
+          <DialogFooter>
+            <SubmitButton isSubmitting={banUser.isPending} type="submit" variant="destructive">
+              Ban account
+            </SubmitButton>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

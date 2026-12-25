@@ -1,92 +1,115 @@
-import { Badge } from "@basango/ui/components/badge";
-import { Button, buttonVariants } from "@basango/ui/components/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@basango/ui/components/tabs";
+import { PageHeader } from "@basango/ui/components/page-header";
+import {
+  PageBackLink,
+  PageToolbar,
+  PageToolbarActions,
+  ToolbarIconButton,
+} from "@basango/ui/components/page-toolbar";
+import { usePageLabel } from "@basango/ui/components/page-toolbar-slots";
+import {
+  PanelPage,
+  PanelPageAside,
+  PanelPageBody,
+  PanelPageContent,
+  PanelPageTrigger,
+} from "@basango/ui/components/panel-page";
+import { PillGroup, type PillOption } from "@basango/ui/components/pill-group";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ExternalLinkIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
-import { DetailsPageHeader } from "#dashboard/app/components/details-page-header";
-import { PageLayout } from "#dashboard/app/components/page-layout";
 import { useTRPC } from "#dashboard/app/trpc/client";
 import { ArticlesFeed } from "#dashboard/features/content/articles/components/articles-feed";
+import { IngestionRunsTable } from "#dashboard/features/ingestion/runs/components/ingestion-runs-table";
 
 import { CategoryDistributionChart } from "../components/category-distribution-chart";
-import { PublicationGraphChart } from "../components/publication-graph-chart";
-import { SourceDetailsCard } from "../components/source-details-card";
-import { SourceIngestionRuns } from "../components/source-ingestion-runs";
+import { SourceProperties } from "../components/source-properties";
+import { SourcePublicationsCard } from "../components/source-publications-card";
 import { SourceDeleteDialog } from "../dialogs/source-delete-dialog";
 import { SourceEditDialog } from "../dialogs/source-edit-dialog";
+
+type SourceSection = "articles" | "ingestion" | "overview";
 
 type SourceDetailsPageProps = {
   sourceId: string;
 };
 
+const sections: readonly PillOption<SourceSection>[] = [
+  { label: "Overview", value: "overview" },
+  { label: "Articles", value: "articles" },
+  { label: "Ingestion", value: "ingestion" },
+];
+
 export function SourceDetailsPage({ sourceId }: SourceDetailsPageProps) {
   const trpc = useTRPC();
   const { data: source } = useSuspenseQuery(trpc.sources.getById.queryOptions({ id: sourceId }));
+  const [section, setSection] = useState<SourceSection>("overview");
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const name = source.displayName ?? source.name;
+
+  usePageLabel(name);
 
   return (
-    <PageLayout>
-      <div className="space-y-4">
-        <DetailsPageHeader
-          actions={
-            <>
-              <a
-                className={buttonVariants({ variant: "outline" })}
-                href={source.url}
-                rel="noreferrer"
-                target="_blank"
-              >
-                <ExternalLinkIcon data-icon="inline-start" />
-                Visit website
-              </a>
-              <Button onClick={() => setIsEditOpen(true)} type="button">
-                <PencilIcon />
-                Edit source
-              </Button>
-              <Button onClick={() => setIsDeleteOpen(true)} type="button" variant="destructive">
-                <Trash2Icon />
-                Delete source
-              </Button>
-            </>
-          }
-          description={
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">{source.displayName ?? source.name}</Badge>
-              {source.credibility?.reliability ? (
-                <Badge variant="outline">{source.credibility.reliability}</Badge>
-              ) : null}
-            </div>
-          }
-          eyebrow="Source"
-          identifier={source.id}
-          title={source.displayName ?? source.name}
+    <PanelPage>
+      <PageToolbar>
+        <PageBackLink render={<Link to="/sources" />}>Back to sources</PageBackLink>
+        <PillGroup
+          label="Sections of the source"
+          onChange={setSection}
+          options={sections}
+          value={section}
         />
-
-        <Tabs className="space-y-4" defaultValue="overview">
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="articles">Articles</TabsTrigger>
-            <TabsTrigger value="ingestion">Ingestion</TabsTrigger>
-          </TabsList>
-          <TabsContent className="space-y-4" value="overview">
-            <SourceDetailsCard source={source} />
-            <CategoryDistributionChart sourceId={source.id} />
-            <PublicationGraphChart sourceId={source.id} />
-          </TabsContent>
-          <TabsContent value="articles">
-            <ArticlesFeed sourceId={source.id} />
-          </TabsContent>
-          <TabsContent value="ingestion">
-            <SourceIngestionRuns sourceId={source.id} sourceName={source.name} />
-          </TabsContent>
-        </Tabs>
-      </div>
+        <PageToolbarActions panel={<PanelPageTrigger name="the properties" />}>
+          <ToolbarIconButton
+            label="Visit website"
+            nativeButton={false}
+            render={<a href={source.url} rel="noreferrer" target="_blank" />}
+          >
+            <ExternalLinkIcon />
+          </ToolbarIconButton>
+          <ToolbarIconButton label="Edit source" onClick={() => setIsEditOpen(true)} type="button">
+            <PencilIcon />
+          </ToolbarIconButton>
+          <ToolbarIconButton
+            className="hover:text-danger-strong"
+            label="Delete source"
+            onClick={() => setIsDeleteOpen(true)}
+            type="button"
+          >
+            <Trash2Icon />
+          </ToolbarIconButton>
+        </PageToolbarActions>
+      </PageToolbar>
+      <PanelPageBody>
+        <PanelPageContent>
+          <PageHeader
+            description={source.description ?? "A publication Basango monitors and collects."}
+            title={name}
+          />
+          {section === "overview" ? (
+            <>
+              <SourcePublicationsCard sourceId={source.id} />
+              <CategoryDistributionChart sourceId={source.id} />
+            </>
+          ) : null}
+          {section === "articles" ? <ArticlesFeed sourceId={source.id} /> : null}
+          {section === "ingestion" ? (
+            <IngestionRunsTable
+              realtime={false}
+              sourceId={source.name}
+              tableId={`source.${source.id}.ingestion-runs`}
+            />
+          ) : null}
+        </PanelPageContent>
+        <PanelPageAside>
+          <SourceProperties source={source} />
+        </PanelPageAside>
+      </PanelPageBody>
 
       <SourceDeleteDialog onOpenChange={setIsDeleteOpen} open={isDeleteOpen} source={source} />
       <SourceEditDialog onOpenChange={setIsEditOpen} open={isEditOpen} source={source} />
-    </PageLayout>
+    </PanelPage>
   );
 }

@@ -2,18 +2,23 @@
 
 import type { RouterOutputs } from "@basango/api/trpc/routers/_app";
 import { Alert, AlertDescription, AlertTitle } from "@basango/ui/components/alert";
-import { Button } from "@basango/ui/components/button";
+import { ListPage } from "@basango/ui/components/list-page";
+import { PageHeader } from "@basango/ui/components/page-header";
+import {
+  PageToolbar,
+  PageToolbarActions,
+  ToolbarIconButton,
+} from "@basango/ui/components/page-toolbar";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { PageLayout } from "#dashboard/app/components/page-layout";
 import { useTRPC } from "#dashboard/app/trpc/client";
 
 import { CategoriesTable } from "../components/categories-table";
 import type { CategoryRowAction } from "../components/category-row-actions";
-import { ClusteringStats, ClusteringStatsSkeleton } from "../components/clustering-stats";
-import { UnmatchedSourceLabelsDrawer } from "../components/unmatched-source-labels-drawer";
+import { AssignmentDistributionCard, ClusteringMetrics } from "../components/clustering-stats";
+import { UnmatchedSourceLabelsSheet } from "../components/unmatched-source-labels-sheet";
 import { CategoryDeleteDialog } from "../dialogs/category-delete-dialog";
 import { CategoryDialog } from "../dialogs/category-dialog";
 
@@ -38,22 +43,27 @@ export function CategoriesPage() {
   }
 
   return (
-    <PageLayout
-      actions={
-        <>
-          <UnmatchedSourceLabelsDrawer
+    <ListPage>
+      <PageToolbar>
+        <PageToolbarActions>
+          <UnmatchedSourceLabelsSheet
             categories={categories.data ?? []}
             unmatchedLabels={stats.data?.unknownCandidates ?? []}
           />
-          <Button onClick={() => setIsCreateOpen(true)}>
-            <PlusIcon data-icon="inline-start" />
-            Add category
-          </Button>
-        </>
-      }
-      description="Manage article categories, tune matching candidates, and monitor clustering quality."
-      title="Categories"
-    >
+          <ToolbarIconButton
+            label="Add category"
+            onClick={() => setIsCreateOpen(true)}
+            type="button"
+          >
+            <PlusIcon />
+          </ToolbarIconButton>
+        </PageToolbarActions>
+      </PageToolbar>
+      <PageHeader
+        description="How articles are sorted. When an article matches several categories, the highest weight wins."
+        title="Categories"
+      />
+
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Unable to load category management</AlertTitle>
@@ -61,25 +71,13 @@ export function CategoriesPage() {
         </Alert>
       ) : null}
 
-      {stats.data ? (
-        <ClusteringStats stats={stats.data} />
-      ) : stats.isPending ? (
-        <ClusteringStatsSkeleton />
-      ) : null}
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="font-semibold text-lg">Category rules</h2>
-          <p className="text-muted-foreground text-sm">
-            Higher weights win when one article matches candidates from multiple categories.
-          </p>
-        </div>
-        <CategoriesTable
-          categories={categories.data ?? []}
-          isLoading={categories.isPending}
-          onAction={handleCategoryAction}
-        />
-      </section>
+      {stats.isError ? null : <ClusteringMetrics stats={stats.data} />}
+      <CategoriesTable
+        categories={categories.data ?? []}
+        isLoading={categories.isPending}
+        onAction={handleCategoryAction}
+      />
+      {stats.isError ? null : <AssignmentDistributionCard stats={stats.data} />}
 
       <CategoryDialog onOpenChange={setIsCreateOpen} open={isCreateOpen} />
 
@@ -106,6 +104,6 @@ export function CategoriesPage() {
           open
         />
       ) : null}
-    </PageLayout>
+    </ListPage>
   );
 }

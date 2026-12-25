@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { requireAdminSession } from "#dashboard/app/auth/route-guards";
+import { breadcrumbs } from "#dashboard/app/routes/breadcrumbs";
 import { IngestionRunDetailsPage } from "#dashboard/features/ingestion/runs/pages/ingestion-run-details-page";
 
 export const Route = createFileRoute("/runs/$runId")({
@@ -23,6 +24,12 @@ export const Route = createFileRoute("/runs/$runId")({
     meta: [{ title: "Ingestion Run | Basango Dashboard" }],
   }),
   component: IngestionRunDetailsRoute,
+  staticData: {
+    breadcrumb: breadcrumbs.system(
+      { label: "Ingestion", to: "/ingestion" },
+      { label: "Run details" },
+    ),
+  },
 });
 
 function IngestionRunDetailsRoute() {
