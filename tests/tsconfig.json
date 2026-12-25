@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "jsx": "react-jsx",
     "noEmit": true,
     "paths": {
       "#api/*": ["../apps/api/src/*"],

@@ -26,8 +26,7 @@
   [data-slot="dropdown-menu-sub-content"],
   [data-slot="tooltip-content"],
   [data-slot="chart-tooltip"],
-  [data-slot="selection-bar"],
-  [data-layout="command"]
+  [data-slot="selection-bar"]
 ) {
   --border: #313235;
   --input: #3a3b3e;
@@ -43,12 +42,7 @@
 }
 
 /* A dialog is on the layer of a card, one step darker than the menus that open from it. */
-.dark
-:is(
-  [data-slot="dialog-content"]:not([data-layout="command"]),
-  [data-slot="alert-dialog-content"],
-  [data-slot="sheet-content"]
-) {
+.dark :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"]) {
   --border: #2c2d2f;
   --input: #3a3b3e;
   --control: #2a2b2d;

@@ -18,6 +18,9 @@ export type CrawlTimelineZoom = (typeof CRAWL_TIMELINE_ZOOM_LEVELS)[number]["id"
 
 export const DEFAULT_CRAWL_TIMELINE_ZOOM: CrawlTimelineZoom = "day";
 
+/** The column of sources stays on screen, in pixels, while the time scrolls beside it. */
+export const CRAWL_TIMELINE_SOURCE_COLUMN_WIDTH = 320;
+
 const MINIMUM_TIMELINE_WIDTH = 1_200;
 const MAXIMUM_TIMELINE_WIDTH = 100_000;
 const HOUR_MS = 60 * 60 * 1_000;
@@ -51,6 +54,11 @@ export function getCrawlTimelineWidth(
     MAXIMUM_TIMELINE_WIDTH,
     Math.max(MINIMUM_TIMELINE_WIDTH, hours * level.pixelsPerHour),
   );
+}
+
+/** Where a time falls in the window, in percent. A time outside the window is below 0 or above 100. */
+export function getCrawlTimelinePosition(timeMs: number, window: CrawlTimelineWindow): number {
+  return ((timeMs - window.startMs) / window.spanMs) * 100;
 }
 
 export function expandCrawlTimelineWindow(

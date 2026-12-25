@@ -4,6 +4,7 @@ import type { CrawlTimelineWindow } from "../../../../../apps/dashboard/src/feat
 import {
   createCrawlTimelineTicks,
   expandCrawlTimelineWindow,
+  getCrawlTimelinePosition,
   getCrawlTimelineWidth,
 } from "../../../../../apps/dashboard/src/features/ingestion/history/crawl-timeline-scale";
 
@@ -28,5 +29,13 @@ describe("crawl timeline scale", () => {
 
     expect(yearWindow.spanMs).toBeGreaterThanOrEqual(365 * 24 * HOUR_MS);
     expect(getCrawlTimelineWidth(yearWindow, "year")).toBeGreaterThan(4_000);
+  });
+
+  test("places a time in the window and leaves the outside ones out of range", () => {
+    expect(getCrawlTimelinePosition(dayWindow.startMs, dayWindow)).toBe(0);
+    expect(getCrawlTimelinePosition(referenceMs, dayWindow)).toBe(50);
+    expect(getCrawlTimelinePosition(dayWindow.endMs, dayWindow)).toBe(100);
+    expect(getCrawlTimelinePosition(dayWindow.startMs - HOUR_MS, dayWindow)).toBeLessThan(0);
+    expect(getCrawlTimelinePosition(dayWindow.endMs + HOUR_MS, dayWindow)).toBeGreaterThan(100);
   });
 });
