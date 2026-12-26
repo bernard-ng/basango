@@ -1,15 +1,29 @@
+# A release covers the whole project. The crawler is its only downloadable part.
 name: Release
 
 on:
   push:
     tags:
-      - "*"
+      - "[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compare the tag with the project version
+        run: |
+          node version.mjs --check
+          test "$(jq --raw-output .version package.json)" = "$GITHUB_REF_NAME"
+
   build:
+    needs: version
     name: Build ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -28,13 +42,15 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Test
+        working-directory: apps/crawler
         run: cargo test --all-targets --locked
 
       - name: Build release binary
+        working-directory: apps/crawler
         run: cargo build --release --locked --bin crawler
 
       - name: Package executable
-        run: tar -C target/release -czf crawler-linux-${{ matrix.arch }}.tar.gz crawler
+        run: tar -C apps/crawler/target/release -czf crawler-linux-${{ matrix.arch }}.tar.gz crawler
 
       - name: Upload executable artifact
         uses: actions/upload-artifact@v4

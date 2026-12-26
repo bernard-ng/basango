@@ -22,6 +22,7 @@ import { Route as UsersRouteImport } from './routes/users'
 import { Route as AgentsAgentIdRouteImport } from './routes/agents/$agentId'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesIdRouteImport } from './routes/articles/$id'
+import { Route as HealthLiveRouteImport } from './routes/health.live'
 import { Route as RunsRunIdRouteImport } from './routes/runs/$runId'
 import { Route as SourcesIndexRouteImport } from './routes/sources/index'
 import { Route as SourcesIdRouteImport } from './routes/sources/$id'
@@ -91,6 +92,11 @@ const ArticlesIdRoute = ArticlesIdRouteImport.update({
   path: '/articles/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HealthLiveRoute = HealthLiveRouteImport.update({
+  id: '/health/live',
+  path: '/health/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RunsRunIdRoute = RunsRunIdRouteImport.update({
   id: '/runs/$runId',
   path: '/runs/$runId',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/users': typeof UsersRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/articles/$id': typeof ArticlesIdRoute
+  '/health/live': typeof HealthLiveRoute
   '/runs/$runId': typeof RunsRunIdRoute
   '/sources/$id': typeof SourcesIdRoute
   '/articles/': typeof ArticlesIndexRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/users': typeof UsersRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/articles/$id': typeof ArticlesIdRoute
+  '/health/live': typeof HealthLiveRoute
   '/runs/$runId': typeof RunsRunIdRoute
   '/sources/$id': typeof SourcesIdRoute
   '/articles': typeof ArticlesIndexRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/users': typeof UsersRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/articles/$id': typeof ArticlesIdRoute
+  '/health/live': typeof HealthLiveRoute
   '/runs/$runId': typeof RunsRunIdRoute
   '/sources/$id': typeof SourcesIdRoute
   '/articles/': typeof ArticlesIndexRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/agents/$agentId'
     | '/articles/$id'
+    | '/health/live'
     | '/runs/$runId'
     | '/sources/$id'
     | '/articles/'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/agents/$agentId'
     | '/articles/$id'
+    | '/health/live'
     | '/runs/$runId'
     | '/sources/$id'
     | '/articles'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/agents/$agentId'
     | '/articles/$id'
+    | '/health/live'
     | '/runs/$runId'
     | '/sources/$id'
     | '/articles/'
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRoute
   AgentsAgentIdRoute: typeof AgentsAgentIdRoute
   ArticlesIdRoute: typeof ArticlesIdRoute
+  HealthLiveRoute: typeof HealthLiveRoute
   RunsRunIdRoute: typeof RunsRunIdRoute
   SourcesIdRoute: typeof SourcesIdRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticlesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/health/live': {
+      id: '/health/live'
+      path: '/health/live'
+      fullPath: '/health/live'
+      preLoaderRoute: typeof HealthLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/runs/$runId': {
       id: '/runs/$runId'
       path: '/runs/$runId'
@@ -368,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRoute,
   AgentsAgentIdRoute: AgentsAgentIdRoute,
   ArticlesIdRoute: ArticlesIdRoute,
+  HealthLiveRoute: HealthLiveRoute,
   RunsRunIdRoute: RunsRunIdRoute,
   SourcesIdRoute: SourcesIdRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,

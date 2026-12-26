@@ -3,6 +3,9 @@
 The production checkout lives at `/var/www/html/basango.ngandu.dev`. PM2 runs the API on
 `127.0.0.1:3080` and the dashboard on `127.0.0.1:3001`; Nginx is the only public entrypoint.
 
+The applications can also run from containers behind the same Nginx configuration: see
+[the production stack](docker.md#production-stack). The deployment workflow uses PM2.
+
 ## Nginx
 
 Install the committed HTTP configuration and enable it:
@@ -131,3 +134,17 @@ the Bun path below with the absolute path returned by `command -v bun` for the d
 ```cron
 15 3 * * * cd /var/www/html/basango.ngandu.dev && NODE_ENV=production /absolute/path/to/bun run ingestion:cleanup >> /var/log/basango-ingestion-cleanup.log 2>&1
 ```
+
+## Releases
+
+The API, the dashboard, the mobile application, the crawler and the packages share one version. Write a new one everywhere:
+
+```bash
+pctl run version.sync --param version=1.2.3
+```
+
+Commit the result, then push a tag with the same number. The `Release` workflow fails if the tag and the files differ, and
+publishes the crawler binaries that its installer downloads.
+
+`pctl run version.check` fails when a file has another version. It is part of `pctl run quality` and of the quality
+workflow. `version.mjs` lists the files. The code reads the version from `APP_VERSION` in `@basango/domain/constants`.

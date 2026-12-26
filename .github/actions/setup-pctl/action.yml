@@ -1,0 +1,79 @@
+name: Setup pctl
+description: Install the latest pctl release for the current Linux runner
+
+outputs:
+  version:
+    description: Installed pctl version
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download pctl
+      id: install
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+
+        if [[ "$(uname -s)" != "Linux" ]]; then
+          echo "pctl publishes Linux release assets only" >&2
+          exit 1
+        fi
+
+        case "$(uname -m)" in
+          x86_64)
+            architecture="x86_64"
+            ;;
+          aarch64|arm64)
+            architecture="aarch64"
+            ;;
+          *)
+            echo "Unsupported runner architecture: $(uname -m)" >&2
+            exit 1
+            ;;
+        esac
+
+        repository="leganewspro/pctl"
+        release="$(gh api "repos/${repository}/releases/latest" --jq '.tag_name')"
+        asset="pctl-linux-${architecture}.tar.gz"
+        digest="$(gh api "repos/${repository}/releases/tags/${release}" --jq ".assets[] | select(.name == \"${asset}\") | .digest")"
+
+        if [[ -z "${release}" || -z "${digest}" || "${digest}" != sha256:* ]]; then
+          echo "The latest pctl release does not expose the expected ${asset} digest" >&2
+          exit 1
+        fi
+
+        download_directory="$(mktemp -d "${RUNNER_TEMP}/setup-pctl.XXXXXX")"
+        trap 'rm -rf "${download_directory}"' EXIT
+
+        gh release download "${release}" \
+          --repo "${repository}" \
+          --pattern "${asset}" \
+          --dir "${download_directory}"
+
+        expected_checksum="${digest#sha256:}"
+        actual_checksum="$(sha256sum "${download_directory}/${asset}" | cut -d ' ' -f 1)"
+
+        if [[ "${actual_checksum}" != "${expected_checksum}" ]]; then
+          echo "The downloaded pctl archive does not match its GitHub release digest" >&2
+          exit 1
+        fi
+
+        version="${release#v}"
+        install_directory="${RUNNER_TOOL_CACHE}/pctl/${version}/${architecture}/bin"
+        mkdir -p "${install_directory}"
+        tar -xzf "${download_directory}/${asset}" -C "${install_directory}" pctl
+        chmod 0755 "${install_directory}/pctl"
+
+        installed_version="$("${install_directory}/pctl" --version)"
+
+        if [[ "${installed_version}" != "pctl ${version}" ]]; then
+          echo "Expected pctl ${version}, got ${installed_version}" >&2
+          exit 1
+        fi
+
+        echo "${install_directory}" >> "${GITHUB_PATH}"
+        echo "version=${version}" >> "${GITHUB_OUTPUT}"
+        echo "Installed ${installed_version}"

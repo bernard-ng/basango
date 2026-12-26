@@ -40,6 +40,8 @@ dist-ssr
 *.sw?
 
 /data/
+.pctl/generated/
+.pctl/locks/
 .deptrac.cache
 .nohup.out
 .*.out

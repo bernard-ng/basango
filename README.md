@@ -11,7 +11,7 @@
 | Scope             | Link                                      |
 |-------------------|-------------------------------------------|
 | API               | [README.md](./apps/api/README.md)         |
-| Crawler (Rust)    | [bernard-ng/basango-rs](https://github.com/bernard-ng/basango-rs) |
+| Crawler (Rust)    | [README.md](./apps/crawler/README.md)     |
 | Dashboard         | [README.md](./apps/dashboard/README.md)   |
 | Mobile            | [README.md](./apps/mobile/README.md)      |
 
@@ -30,6 +30,7 @@
 |-------------------|-----------------------------------------------|
 | Architecture      | [ARCHITECTURE.md](./docs/architecture.md)     |
 | Environment       | [ENVIRONMENT.md](./docs/environment.md)       |
+| Docker            | [DOCKER.md](./docs/docker.md)                 |
 | Deployment        | [DEPLOYMENT.md](./docs/deployment.md)         |
 | TypeScript apps   | [README.md](./docs/web/README.md)             |
 | TypeScript style  | [CODE-STYLE.md](./docs/web/code-style.md)     |
@@ -39,6 +40,17 @@
 | License           | [LICENSE.md](./LICENSE.md)                    |
 
 ---
+
+## Quick start
+
+With Docker, one command starts the API, the dashboard and their services:
+
+```bash
+docker compose up --watch
+```
+
+The dashboard is on http://localhost:3001 and the API on http://localhost:3080. See [the Docker guide](./docs/docker.md)
+to create the first administrator and crawl a source.
 
 ## Introduction
 

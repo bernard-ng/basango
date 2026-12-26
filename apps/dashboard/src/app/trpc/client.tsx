@@ -7,7 +7,7 @@ import { createTRPCContext } from "@trpc/tanstack-react-query";
 import { useState } from "react";
 import superjson from "superjson";
 
-import { getPublicApiUrl } from "#dashboard/app/environment";
+import { getApiUrl } from "#dashboard/app/environment";
 
 const { TRPCProvider, useTRPC: useTRPCContext } = createTRPCContext<AppRouter>();
 
@@ -27,12 +27,12 @@ export function TRPCReactProvider(
           false: httpBatchLink({
             fetch: authenticatedFetch,
             transformer: superjson,
-            url: `${getPublicApiUrl()}/trpc`,
+            url: `${getApiUrl()}/trpc`,
           }),
           true: httpLink({
             fetch: authenticatedFetch,
             transformer: superjson,
-            url: `${getPublicApiUrl()}/trpc`,
+            url: `${getApiUrl()}/trpc`,
           }),
         }),
       ],

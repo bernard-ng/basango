@@ -39,5 +39,6 @@
     "start": "NODE_ENV=production bun run src/index.ts",
     "typecheck": "tsc --noEmit"
   },
-  "type": "module"
+  "type": "module",
+  "version": "0.2.5"
 }

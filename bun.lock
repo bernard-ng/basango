@@ -22,6 +22,7 @@
     },
     "apps/api": {
       "name": "@basango/api",
+      "version": "0.2.5",
       "dependencies": {
         "@basango/db": "workspace:*",
         "@basango/domain": "workspace:*",
@@ -51,7 +52,7 @@
     },
     "apps/dashboard": {
       "name": "@basango/dashboard",
-      "version": "1.0.0",
+      "version": "0.2.5",
       "dependencies": {
         "@basango/api": "workspace:*",
         "@basango/domain": "workspace:*",
@@ -94,7 +95,7 @@
     },
     "apps/mobile": {
       "name": "@basango/mobile",
-      "version": "1.0.0",
+      "version": "0.2.5",
       "dependencies": {
         "@basango/api": "workspace:*",
         "@basango/domain": "workspace:*",
@@ -137,6 +138,7 @@
     },
     "packages/db": {
       "name": "@basango/db",
+      "version": "0.2.5",
       "dependencies": {
         "@ai-sdk/google": "^2.0.44",
         "@ai-sdk/openai": "^2.0.75",
@@ -160,6 +162,7 @@
     },
     "packages/domain": {
       "name": "@basango/domain",
+      "version": "0.2.5",
       "dependencies": {
         "@hono/zod-openapi": "^1.1.4",
         "@ngandu-dev/config": "catalog:",
@@ -171,6 +174,7 @@
     },
     "packages/logger": {
       "name": "@basango/logger",
+      "version": "0.2.5",
       "dependencies": {
         "@basango/domain": "workspace:*",
         "pino": "^10.1.0",
@@ -179,6 +183,7 @@
     },
     "packages/search": {
       "name": "@basango/search",
+      "version": "0.2.5",
       "dependencies": {
         "meilisearch": "^0.60.0",
         "zod": "catalog:",
@@ -189,9 +194,11 @@
     },
     "packages/tsconfig": {
       "name": "@basango/tsconfig",
+      "version": "0.2.5",
     },
     "packages/ui": {
       "name": "@basango/ui",
+      "version": "0.2.5",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@fontsource-variable/inter": "^5.2.8",

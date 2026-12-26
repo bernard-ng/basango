@@ -1,0 +1,131 @@
+name: basango-production
+
+# The complete production stack. Copy docker/production.env.example to .env.docker, fill it in, then:
+# pctl --profile production run production.up
+#
+# Always pass --env-file: without it Compose reads the development .env. The required values below do not exist in that
+# file, so such a start fails instead of running with development secrets.
+
+x-service: &service
+  init: true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-file: "5"
+      max-size: 10m
+
+x-api-environment: &api-environment
+  BASANGO_API_CRAWLER_TOKEN: ${BASANGO_API_CRAWLER_TOKEN:?BASANGO_API_CRAWLER_TOKEN is required}
+  BASANGO_DATABASE_URL: postgresql://basango:${BASANGO_POSTGRES_PASSWORD:?BASANGO_POSTGRES_PASSWORD is required}@postgres:5432/basango
+  BASANGO_LOGGER_LEVEL: ${BASANGO_LOGGER_LEVEL:-info}
+  BASANGO_MCP_TOKEN: ${BASANGO_MCP_TOKEN:?BASANGO_MCP_TOKEN is required}
+  BASANGO_MEILISEARCH_API_KEY: ${BASANGO_MEILISEARCH_API_KEY:?BASANGO_MEILISEARCH_API_KEY is required}
+  BASANGO_MEILISEARCH_BATCH_MAX_BYTES: ${BASANGO_MEILISEARCH_BATCH_MAX_BYTES:-8000000}
+  BASANGO_MEILISEARCH_BATCH_SIZE: ${BASANGO_MEILISEARCH_BATCH_SIZE:-500}
+  BASANGO_MEILISEARCH_INDEX: ${BASANGO_MEILISEARCH_INDEX:-articles}
+  BASANGO_MEILISEARCH_TASK_TIMEOUT_MS: ${BASANGO_MEILISEARCH_TASK_TIMEOUT_MS:-120000}
+  BASANGO_MEILISEARCH_URL: http://meilisearch:7700
+  BASANGO_SMTP_FROM_EMAIL: ${BASANGO_SMTP_FROM_EMAIL:?BASANGO_SMTP_FROM_EMAIL is required}
+  BASANGO_SMTP_HOST: ${BASANGO_SMTP_HOST:?BASANGO_SMTP_HOST is required}
+  BASANGO_SMTP_PASSWORD: ${BASANGO_SMTP_PASSWORD:-}
+  BASANGO_SMTP_PORT: ${BASANGO_SMTP_PORT:-587}
+  BASANGO_SMTP_SECURE: ${BASANGO_SMTP_SECURE:-false}
+  BASANGO_SMTP_USER: ${BASANGO_SMTP_USER:-}
+  BETTER_AUTH_COOKIE_DOMAIN: ${BETTER_AUTH_COOKIE_DOMAIN:-}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
+  BETTER_AUTH_URL: ${VITE_PUBLIC_API_URL:?VITE_PUBLIC_API_URL is required}
+
+x-api-service: &api-service
+  <<: *service
+  image: basango-api:${BASANGO_IMAGE_TAG:-production}
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile.prod
+  environment: *api-environment
+
+services:
+  migrate:
+    <<: *api-service
+    restart: "no"
+    working_dir: /workspace/packages/db
+    command: ["bunx", "drizzle-kit", "migrate"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Only the reverse proxy of the host reaches the published ports: see deploy/nginx.
+  api:
+    <<: *api-service
+    depends_on:
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${BASANGO_API_PUBLISHED_PORT:-3080}:3080"
+
+  # Repairs the search index every minute and removes expired ingestion data every day.
+  scheduler:
+    <<: *api-service
+    command: ["basango-scheduler"]
+    healthcheck:
+      disable: true
+    depends_on:
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  dashboard:
+    <<: *service
+    image: basango-dashboard:${BASANGO_IMAGE_TAG:-production}
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile.prod
+      args:
+        VITE_PUBLIC_API_URL: ${VITE_PUBLIC_API_URL:?VITE_PUBLIC_API_URL is required}
+        VITE_PUBLIC_URL: ${VITE_PUBLIC_URL:?VITE_PUBLIC_URL is required}
+    environment:
+      BASANGO_DASHBOARD_API_URL: http://api:3080
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BASANGO_DASHBOARD_PUBLISHED_PORT:-3001}:3001"
+
+  postgres:
+    <<: *service
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    environment:
+      POSTGRES_DB: basango
+      POSTGRES_USER: basango
+      POSTGRES_PASSWORD: ${BASANGO_POSTGRES_PASSWORD:?BASANGO_POSTGRES_PASSWORD is required}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U basango -d basango"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  meilisearch:
+    <<: *service
+    image: getmeili/meilisearch:v1.51.0@sha256:a9eb29ee09ab4943db3b4c68620bd6f3382e6b2b0ac4431c0e607b48dbcd4c14
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${BASANGO_MEILISEARCH_API_KEY:?BASANGO_MEILISEARCH_API_KEY is required}
+      MEILI_NO_ANALYTICS: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - meilisearch_data:/meili_data
+
+volumes:
+  meilisearch_data:
+  postgres_data:

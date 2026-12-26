@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@basango/domain/constants";
 import { logger } from "@basango/logger";
 import type { SearchEngine } from "@basango/search/engine";
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
@@ -13,7 +14,7 @@ import { registerSourceTools } from "./tools/sources";
 
 export function createMcpServer(database: Database, engine: SearchEngine = searchEngine) {
   const server = new McpServer(
-    { name: "Basango", version: "1.0.0" },
+    { name: "Basango", version: APP_VERSION },
     {
       instructions:
         "Basango provides read-only access to articles from Congolese media sources. Use list_sources to resolve a source ID when the user names a publisher, use search_articles for text search, and use list_articles for newest-first browsing. Use publishedAfter and publishedBefore for time periods, interpreting relative dates in Africa/Lubumbashi. Results contain summaries; call get_article only when the full body is needed. Include the article title, source, publication time, and original link when answering factual questions.",

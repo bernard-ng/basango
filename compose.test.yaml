@@ -1,0 +1,76 @@
+name: basango-test
+
+# The complete test suite with disposable services, so the integration tests that a plain `bun run test` skips run too:
+# pctl run test
+
+services:
+  tests:
+    image: basango-tests:local
+    pull_policy: never
+    init: true
+    build:
+      context: .
+      dockerfile: docker/test/Dockerfile
+    environment: &test-environment
+      BASANGO_API_CRAWLER_TOKEN: test-crawler-token
+      BASANGO_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app_test
+      BASANGO_LOGGER_LEVEL: info
+      BASANGO_MCP_TOKEN: test-mcp-token-of-at-least-32-characters
+      BASANGO_MEILISEARCH_API_KEY: test-meilisearch-master-key
+      BASANGO_MEILISEARCH_BATCH_MAX_BYTES: "8000000"
+      BASANGO_MEILISEARCH_BATCH_SIZE: "500"
+      BASANGO_MEILISEARCH_INDEX: articles
+      BASANGO_MEILISEARCH_INTEGRATION: "true"
+      BASANGO_MEILISEARCH_TASK_TIMEOUT_MS: "120000"
+      BASANGO_MEILISEARCH_URL: http://meilisearch:7700
+      BASANGO_SEARCH_SYNC_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app_test
+      BETTER_AUTH_SECRET: test-better-auth-secret-of-32-characters
+      BETTER_AUTH_URL: http://localhost:3080
+      NODE_ENV: test
+    depends_on:
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    image: basango-tests:local
+    pull_policy: never
+    init: true
+    build:
+      context: .
+      dockerfile: docker/test/Dockerfile
+    working_dir: /workspace/packages/db
+    command: ["bunx", "drizzle-kit", "migrate"]
+    environment: *test-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    environment:
+      POSTGRES_DB: app_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.51.0@sha256:a9eb29ee09ab4943db3b4c68620bd6f3382e6b2b0ac4431c0e607b48dbcd4c14
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: test-meilisearch-master-key
+      MEILI_NO_ANALYTICS: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    tmpfs:
+      - /meili_data

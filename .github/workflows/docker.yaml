@@ -1,0 +1,53 @@
+name: Docker
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup pctl
+        uses: ./.github/actions/setup-pctl
+
+      - name: Run the test suite with its services
+        run: pctl --profile ci run test
+
+  images:
+    name: ${{ matrix.name }} image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            file: apps/api/Dockerfile.prod
+          - name: dashboard
+            file: apps/dashboard/Dockerfile.prod
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build the image
+        run: |
+          docker build \
+            --file "${{ matrix.file }}" \
+            --build-arg VITE_PUBLIC_API_URL=https://api.basango.ngandu.dev \
+            --build-arg VITE_PUBLIC_URL=https://dashboard.basango.ngandu.dev \
+            .

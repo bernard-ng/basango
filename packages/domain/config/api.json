@@ -23,8 +23,7 @@
     },
     "server": {
       "host": "%env(BASANGO_API_HOST)%",
-      "port": "%env(BASANGO_API_PORT)%",
-      "version": "1.0.0"
+      "port": "%env(BASANGO_API_PORT)%"
     }
   }
 }

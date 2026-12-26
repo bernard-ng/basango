@@ -1,0 +1,139 @@
+schema_version = 1
+
+###> workspace ###
+[tasks."quality.fix"]
+description = "Apply formatting and lint fixes"
+command = ["bun", "run", "format"]
+profiles = ["local"]
+
+[tasks."lint"]
+description = "Check formatting, lint rules and workspace manifests"
+command = ["bun", "run", "lint"]
+profiles = ["local", "ci"]
+
+[tasks."typecheck"]
+description = "Check the types of every workspace and of the tests"
+command = ["bun", "run", "typecheck"]
+profiles = ["local", "ci"]
+
+[tasks."quality"]
+description = "Run the static quality gate"
+depends_on = ["version.check", "lint", "typecheck"]
+profiles = ["local", "ci"]
+
+[tasks."test.fast"]
+description = "Run the tests that need no service"
+command = ["bun", "run", "test"]
+profiles = ["local", "ci"]
+
+[tasks."test"]
+description = "Run the complete test suite with disposable services"
+compose = { file = "compose.test.yaml", service = "tests", project = "basango-test", build = true }
+profiles = ["local", "ci"]
+###< workspace ###
+
+###> version ###
+[tasks."version.check"]
+description = "Fail when a file does not carry the project version"
+command = ["node", "version.mjs", "--check"]
+profiles = ["local", "ci"]
+
+[tasks."version.sync"]
+description = "Write one version to the applications, the packages and the crawler"
+command = ["node", "version.mjs", "{param:version}"]
+profiles = ["local"]
+
+[tasks."version.sync".parameters.version]
+type = "string"
+###< version ###
+
+###> crawler ###
+[tasks."crawler.worker"]
+description = "Run the crawler worker on this machine"
+working_directory = "apps/crawler"
+command = ["cargo", "run", "--release", "--", "worker"]
+profiles = ["local"]
+
+[tasks."crawler.build"]
+description = "Build the release binary of the crawler"
+working_directory = "apps/crawler"
+command = ["cargo", "build", "--release", "--locked"]
+profiles = ["local", "ci"]
+
+[tasks."crawler.format"]
+description = "Check the formatting of the crawler"
+working_directory = "apps/crawler"
+command = ["cargo", "fmt", "--all", "--", "--check"]
+profiles = ["local", "ci"]
+
+[tasks."crawler.lint"]
+description = "Run Clippy on the crawler"
+working_directory = "apps/crawler"
+command = ["cargo", "clippy", "--all-targets", "--all-features", "--locked", "--", "-D", "warnings"]
+profiles = ["local", "ci"]
+
+[tasks."crawler.test"]
+description = "Run the crawler tests"
+working_directory = "apps/crawler"
+command = ["cargo", "test", "--all-targets", "--locked"]
+profiles = ["local", "ci"]
+
+[tasks."crawler.quality"]
+description = "Run every crawler check"
+depends_on = ["crawler.format", "crawler.lint", "crawler.test"]
+profiles = ["local", "ci"]
+###< crawler ###
+
+###> stack ###
+[tasks."stack.up"]
+description = "Build and start the development stack in the background"
+command = ["docker", "compose", "up", "--build", "--detach", "--wait"]
+profiles = ["local"]
+
+[tasks."stack.watch"]
+description = "Copy source changes into the running development stack"
+command = ["docker", "compose", "watch", "--no-up"]
+profiles = ["local"]
+
+[tasks."stack.services"]
+description = "Start only the data services, to run the applications on the host"
+command = ["docker", "compose", "up", "--detach", "--wait", "postgres", "redis", "meilisearch", "mailpit"]
+profiles = ["local"]
+
+[tasks."stack.tools"]
+description = "Start Adminer and Redis Commander"
+command = ["docker", "compose", "--profile", "tools", "up", "--detach", "--wait", "adminer", "redis-commander"]
+profiles = ["local"]
+
+[tasks."stack.logs"]
+description = "Follow the logs of the development stack"
+command = ["docker", "compose", "logs", "--follow", "--tail", "100"]
+profiles = ["local"]
+
+[tasks."stack.down"]
+description = "Stop the development stack and keep its data"
+command = ["docker", "compose", "--profile", "tools", "down"]
+profiles = ["local"]
+###< stack ###
+
+###> production ###
+[tasks."production.build"]
+description = "Build the production images"
+command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "build"]
+profiles = ["production"]
+
+[tasks."production.up"]
+description = "Build, migrate and start the production stack"
+command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "up", "--build", "--detach", "--wait"]
+profiles = ["production"]
+
+[tasks."production.logs"]
+description = "Follow the logs of the production stack"
+command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "logs", "--follow", "--tail", "100"]
+profiles = ["production"]
+
+[tasks."production.down"]
+description = "Stop the production stack and keep its data"
+command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "down"]
+profiles = ["production"]
+###< production ###

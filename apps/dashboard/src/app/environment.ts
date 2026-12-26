@@ -8,6 +8,15 @@ export function getPublicApiUrl() {
   );
 }
 
+/** The API as this process reaches it. A containerized dashboard server cannot use the address the browser does. */
+export function getApiUrl() {
+  if (typeof window === "undefined" && process.env.BASANGO_DASHBOARD_API_URL) {
+    return process.env.BASANGO_DASHBOARD_API_URL;
+  }
+
+  return getPublicApiUrl();
+}
+
 export function getPublicVersion() {
   return dashboardPackage.version;
 }

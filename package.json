@@ -70,6 +70,7 @@
     "test": "bun test tests",
     "typecheck": "turbo run typecheck && tsc --noEmit --project tests/tsconfig.json"
   },
+  "version": "0.2.5",
   "workspaces": [
     "packages/*",
     "apps/*"

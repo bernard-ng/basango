@@ -1,3 +1,6 @@
+// Written by version.mjs with every other version of the project.
+export const APP_VERSION = "0.2.5";
+
 export const BIAS = ["neutral", "slightly", "partisan", "extreme"] as const;
 export const RELIABILITY = ["trusted", "reliable", "average", "low_trust", "unreliable"] as const;
 export const TRANSPARENCY = ["high", "medium", "low"] as const;

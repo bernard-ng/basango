@@ -5,7 +5,7 @@
 - `apps/api`: Hono REST, tRPC, and MCP API. It separates machine ingestion writes from operations and reader-facing reads.
 - `apps/dashboard`: TanStack Start operations and dataset dashboard, including realtime ingestion monitoring.
 - `apps/mobile`: Expo React Native reader.
-- [`basango-rs`](https://github.com/bernard-ng/basango-rs): the only crawler implementation. It runs independently from this Bun workspace.
+- `apps/crawler`: the only crawler, a Rust program. It is not part of the Bun workspace, the Compose stacks, or the API deployment: it is released and run on its own schedule and machines.
 
 The organization follows the same boundary-oriented direction as Midday: applications own delivery concerns, while packages own reusable domain and persistence capabilities. Basango's implementation remains specific to its ingestion pipeline rather than copying Midday's business modules.
 
@@ -95,9 +95,10 @@ the [TypeScript and React code-style guide](web/code-style.md) for the normative
 
 ## Development
 
+- `docker compose up --watch` starts the API, the dashboard and their services in containers: see the [Docker guide](docker.md).
 - `bun run dev` starts the applications in this repository.
-- `bun run crawler:worker` starts the Rust worker from a sibling `../basango-rs` checkout.
-- `bun run build:crawler` builds the Rust crawler in release mode.
+- `pctl run crawler.worker` starts the Rust worker on this machine.
+- `pctl run crawler.build` builds the Rust crawler in release mode.
 - Apply database migrations before using ingestion operations: `bun run migrate`.
 - `bun run auth:reset-password --email user@example.com` resets an existing user's password and sessions.
 - `bun run ingestion:cleanup` prunes ingestion operations data older than five days by default.
@@ -105,4 +106,4 @@ the [TypeScript and React code-style guide](web/code-style.md) for the normative
 - `bun run search:rebuild` rebuilds and atomically swaps the complete article index.
 - `bun run search:verify` compares PostgreSQL and Meilisearch article counts.
 
-Production crawler processes are managed by the systemd units in the Rust repository rather than the Bun/PM2 application definition.
+Production crawler processes are managed by the systemd unit in `apps/crawler/deploy` rather than the Bun/PM2 application definition.

@@ -12,6 +12,7 @@ Environment
 
 Workspace Layout
 - `workspaces`: `apps/*` and `packages/*`.
+- `apps/crawler` is a Rust crate, not a Bun workspace. It has no `package.json` and its tests stay in the crate.
 - Internal packages use the `@basango/` scope and `workspace:*` versions.
 - Avoid nested packages like `apps/**` or `packages/**`.
 
@@ -109,17 +110,18 @@ Packages
 
 Tasks & Commands
 - Install: `bun install` (run at repo root only).
-- Dev: `bun run dev`.
+- Dev: `bun run dev`, or `docker compose up --watch` for the complete stack in containers.
 - Build: `bun run build`.
 - Typecheck: `bun run typecheck`.
+- Crawler: `pctl run crawler.worker`, and `pctl run crawler.quality` before committing a change to it.
 - Lint/format: `bun run lint` or `bun run format`.
 - Turbo filtering examples:
-  - `bun run crawler:worker` (starts the sibling Rust crawler)
   - `bunx turbo build --filter=@basango/dashboard`
 
 Adding a New Package
 - Place apps in `apps/<name>`; libraries in `packages/<name>`.
 - Use scoped name: `@basango/<name>` and set `"private": true` unless publishing.
+- Set `version` to the project version. The whole repository shares one: change it only with `pctl run version.sync --param version=<version>`.
 - If a lib exposes multiple entrypoints, prefer `exports` map over `main`.
 - Add dependencies with `bun add <pkg>` in the package directory; internal deps as `workspace:*`.
 
@@ -149,3 +151,4 @@ Contact Points
 - TypeScript applications and package boundaries: `docs/web/README.md`.
 - TypeScript and React module design: `docs/web/code-style.md`.
 - Forms handling patterns: `docs/forms-handling.md`.
+- Docker images and Compose stacks: `docs/docker.md`. A new workspace needs its `package.json` copied in every Dockerfile.

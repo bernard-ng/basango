@@ -1,0 +1,7 @@
+schema_version = 1
+
+[profiles.local]
+
+[profiles.ci]
+
+[profiles.production]

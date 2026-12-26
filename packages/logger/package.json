@@ -12,5 +12,6 @@
     "typecheck": "tsc --noEmit"
   },
   "type": "module",
-  "types": "src/index.ts"
+  "types": "src/index.ts",
+  "version": "0.2.5"
 }

@@ -41,6 +41,7 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
+      "!apps/crawler",
       "!apps/mobile-legacy",
       "!apps/api-legacy",
       "!apps/mobile/src/uniwind-types.d.ts",

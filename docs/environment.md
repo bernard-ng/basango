@@ -39,6 +39,11 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:3080
 Use `.env.dev` when an override should apply to every developer on one machine but should still be
 superseded by `.env.local`.
 
+The containers of the [Docker stack](docker.md) receive the same files, and Compose overrides the addresses of the services
+it provides. `BASANGO_DASHBOARD_API_URL` is an optional, server-only address of the API for the dashboard server. Compose
+sets it because a container cannot reach the API through the `localhost` address that the browser uses. Without it the
+dashboard server uses `VITE_PUBLIC_API_URL`.
+
 ## Production
 
 On the server, set `NODE_ENV=production` and create `.env.prod` for production-wide values. Put
@@ -67,8 +72,8 @@ BASANGO_SMTP_USER=replace-with-the-smtp-username
 BASANGO_SMTP_PASSWORD=replace-with-the-smtp-password
 ```
 
-The crawler uses the same ingestion token as the API but is configured in the crawler deployment,
-not in this TypeScript repository. The MCP token is a separate read-only credential and must never
+The crawler uses the same ingestion token as the API but reads its own configuration: `apps/crawler/.env` in development,
+`/opt/crawler/.env` on a crawler host. The MCP token is a separate read-only credential and must never
 be reused as the crawler token.
 
 SMTP credentials are optional for servers that allow unauthenticated delivery, such as the local Mailpit service, but

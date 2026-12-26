@@ -6,7 +6,7 @@ import { createTRPCClient, httpBatchLink, httpLink, loggerLink, splitLink } from
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import superjson from "superjson";
 
-import { getPublicApiUrl } from "#dashboard/app/environment";
+import { getApiUrl } from "#dashboard/app/environment";
 
 export function createTRPCOptions(queryClient: QueryClient) {
   return createTRPCOptionsProxy<AppRouter>({
@@ -36,7 +36,7 @@ function createHttpLinkOptions() {
       return cookie ? { cookie } : {};
     },
     transformer: superjson,
-    url: `${getPublicApiUrl()}/trpc`,
+    url: `${getApiUrl()}/trpc`,
   };
 }
 

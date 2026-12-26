@@ -1,0 +1,10 @@
+schema_version = 1
+
+[tools.pctl]
+command = ["pctl", "--version"]
+
+[tools.bun]
+command = ["bun", "--version"]
+
+[tools.docker]
+command = ["docker", "compose", "version"]

@@ -1,0 +1,6 @@
+schema_version = 1
+include = [
+    ".pctl/tools.toml",
+    ".pctl/profiles.toml",
+    ".pctl/tasks.toml",
+]

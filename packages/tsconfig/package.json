@@ -4,5 +4,6 @@
   "private": true,
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "version": "0.2.5"
 }

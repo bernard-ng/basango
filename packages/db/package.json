@@ -40,5 +40,6 @@
     "sync:search": "bun ./src/commands/sync-search.ts",
     "sync:tokens": "bun ./src/synchronizers/tokens.ts",
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "version": "0.2.5"
 }

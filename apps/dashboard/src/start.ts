@@ -1,11 +1,13 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
 
 import { isPublicAuthPath } from "#dashboard/app/auth/public-paths";
-import { getPublicApiUrl } from "#dashboard/app/environment";
+import { getApiUrl } from "#dashboard/app/environment";
+
+const HEALTH_PATH = "/health/live";
 
 const authMiddleware = createMiddleware({ type: "request" }).server(
   async ({ next, request, pathname, handlerType }) => {
-    if (handlerType !== "router" || isStaticAsset(pathname)) {
+    if (handlerType !== "router" || isStaticAsset(pathname) || pathname === HEALTH_PATH) {
       return next();
     }
 
@@ -73,7 +75,7 @@ function isStaticAsset(pathname: string) {
 async function getSession(request: Request) {
   try {
     const cookie = request.headers.get("cookie");
-    const response = await fetch(`${getPublicApiUrl()}/api/auth/get-session`, {
+    const response = await fetch(`${getApiUrl()}/api/auth/get-session`, {
       headers: cookie ? { cookie } : undefined,
     });
 

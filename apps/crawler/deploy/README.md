@@ -5,15 +5,15 @@ No repository clone is required. Run the current installer directly from GitHub 
 Raspberry Pi 5 and other ARM64 machines (`aarch64`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bernard-ng/basango-crawler/refs/heads/main/deploy/install.sh \
-  | sudo bash -s -- https://github.com/bernard-ng/basango-crawler/releases/latest/download/crawler-linux-aarch64.tar.gz
+curl -fsSL https://raw.githubusercontent.com/bernard-ng/basango/refs/heads/main/apps/crawler/deploy/install.sh \
+  | sudo bash -s -- https://github.com/bernard-ng/basango/releases/latest/download/crawler-linux-aarch64.tar.gz
 ```
 
 Intel and AMD 64-bit machines (`x86_64`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bernard-ng/basango-crawler/refs/heads/main/deploy/install.sh \
-  | sudo bash -s -- https://github.com/bernard-ng/basango-crawler/releases/latest/download/crawler-linux-x86_64.tar.gz
+curl -fsSL https://raw.githubusercontent.com/bernard-ng/basango/refs/heads/main/apps/crawler/deploy/install.sh \
+  | sudo bash -s -- https://github.com/bernard-ng/basango/releases/latest/download/crawler-linux-x86_64.tar.gz
 ```
 
 The installer reads first-run configuration questions from the terminal, so the interactive setup still works when the script is piped from GitHub.
@@ -21,7 +21,7 @@ The installer reads first-run configuration questions from the terminal, so the 
 From an existing local repository checkout, the equivalent command accepts the same architecture-specific release URL:
 
 ```bash
-sudo ./deploy/install.sh https://github.com/bernard-ng/basango-crawler/releases/latest/download/crawler-linux-aarch64.tar.gz
+sudo ./apps/crawler/deploy/install.sh https://github.com/bernard-ng/basango/releases/latest/download/crawler-linux-aarch64.tar.gz
 ```
 
 You can also omit the argument and answer the URL prompt, or set `BASANGO_CRAWLER_BINARY_URL` for unattended updates. The installer:
@@ -38,7 +38,7 @@ You can also omit the argument and answer the URL prompt, or set `BASANGO_CRAWLE
 To remove an agent completely, including its configuration and local SQLite data:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bernard-ng/basango-crawler/refs/heads/main/deploy/uninstall.sh \
+curl -fsSL https://raw.githubusercontent.com/bernard-ng/basango/refs/heads/main/apps/crawler/deploy/uninstall.sh \
   | sudo bash
 ```
 

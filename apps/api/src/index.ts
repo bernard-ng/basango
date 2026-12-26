@@ -8,10 +8,14 @@ import { secureHeaders } from "hono/secure-headers";
 import { auth } from "#api/auth";
 import { mcpRouter } from "#api/mcp/init";
 import { routers } from "#api/rest/routers";
+import { healthRouter } from "#api/rest/routers/health";
 import { createTRPCContext } from "#api/trpc/init";
 import { appRouter } from "#api/trpc/routers/_app";
 
 const app = new OpenAPIHono();
+
+// Registered before the request logger: container probes would fill the logs.
+app.route("/health", healthRouter);
 
 app.use(logger());
 app.use(secureHeaders());

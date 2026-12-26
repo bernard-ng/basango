@@ -1,90 +1,219 @@
+# Start the complete development stack with live source synchronization:
+# docker compose up --watch
+#
+# The project has no `name` on purpose. Compose derives it from the folder, and the production host already runs containers
+# under that derived name.
+
+# Application configuration comes from the root .env files, in the order the applications read them.
+x-env-files: &env-files
+  - path: ./.env
+  - path: ./.env.dev
+    required: false
+  - path: ./.env.local
+    required: false
+
+# These overrides describe only the services of this Compose project.
+x-api-environment: &api-environment
+  BASANGO_API_HOST: 0.0.0.0
+  BASANGO_API_PORT: "3080"
+  BASANGO_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app
+  BASANGO_MEILISEARCH_API_KEY: ${BASANGO_MEILISEARCH_API_KEY}
+  BASANGO_MEILISEARCH_URL: http://meilisearch:7700
+  BASANGO_SMTP_HOST: mailpit
+  BASANGO_SMTP_PORT: "1025"
+  NODE_ENV: development
+
+x-source-sync: &source-sync
+  action: sync
+  path: .
+  target: /workspace
+  ignore:
+    - .agents/
+    - .git/
+    - .github/
+    - .husky/
+    - .idea/
+    - .temp/
+    - "**/.env*"
+    - "**/.output/"
+    - "**/.tanstack/"
+    - "**/.turbo/"
+    - "**/dist/"
+    - "**/node_modules/"
+    - "**/package.json"
+    - "**/Dockerfile*"
+    - apps/crawler/
+    - apps/mobile/
+    - bun.lock
+    - docker/
+    - docs/
+    - tests/
+    - var/
+
 services:
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    image: basango-api:dev
+    init: true
+    working_dir: /workspace/packages/db
+    command: ["bunx", "drizzle-kit", "migrate"]
+    restart: "no"
+    env_file: *env-files
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    image: basango-api:dev
+    init: true
+    env_file: *env-files
+    environment: *api-environment
+    depends_on:
+      mailpit:
+        condition: service_started
+      meilisearch:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3080:3080"
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+    develop:
+      watch:
+        - *source-sync
+        - action: rebuild
+          path: ./bun.lock
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./apps/api/package.json
+        - action: rebuild
+          path: ./apps/api/Dockerfile.dev
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile.dev
+    image: basango-dashboard:dev
+    init: true
+    # The dashboard receives no secret, only its own values.
+    environment:
+      # Server-side requests use service discovery. The browser still uses the localhost VITE_* origins.
+      BASANGO_DASHBOARD_API_URL: http://api:3080
+      NODE_ENV: development
+      VITE_PUBLIC_API_URL: ${VITE_PUBLIC_API_URL:-http://localhost:3080}
+      VITE_PUBLIC_URL: ${VITE_PUBLIC_URL:-http://localhost:3001}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3001/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    develop:
+      watch:
+        - *source-sync
+        - action: rebuild
+          path: ./bun.lock
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./apps/dashboard/package.json
+        - action: rebuild
+          path: ./packages/ui/package.json
+        - action: rebuild
+          path: ./apps/dashboard/Dockerfile.dev
+
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
     environment:
       POSTGRES_DB: app
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "5432:5432"
     volumes:
       - ./var/volumes/postgres:/var/lib/postgresql/data
-    networks:
-      - basango_network
 
   meilisearch:
-    image: getmeili/meilisearch:v1.51.0
+    image: getmeili/meilisearch:v1.51.0@sha256:a9eb29ee09ab4943db3b4c68620bd6f3382e6b2b0ac4431c0e607b48dbcd4c14
     environment:
       MEILI_ENV: development
       MEILI_MASTER_KEY: ${BASANGO_MEILISEARCH_API_KEY}
-      MEILI_NO_ANALYTICS: true
+      MEILI_NO_ANALYTICS: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "127.0.0.1:7700:7700"
     volumes:
       - ./var/volumes/meilisearch:/meili_data
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:7700/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - basango_network
 
+  # Job queues of the crawler, which runs outside Compose.
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "6379:6379"
     volumes:
       - ./var/volumes/redis:/data
-    networks:
-      - basango_network
+
+  mailpit:
+    image: axllent/mailpit:latest@sha256:b68349e3a014b90c5610bfb26b2ae36f3892d7b8cf25ee140c6c71c98d2fcf48
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   redis-commander:
-    image: rediscommander/redis-commander:latest
+    image: rediscommander/redis-commander:latest@sha256:19cd0c49f418779fa2822a0496c5e6516d0c792effc39ed20089e6268477e40a
+    profiles:
+      - tools
+    depends_on:
+      redis:
+        condition: service_healthy
     environment:
-      - REDIS_HOSTS=local:redis:6379
+      REDIS_HOSTS: local:redis:6379
     ports:
       - "8081:8081"
-    depends_on:
-      - redis
-    networks:
-      - basango_network
 
   adminer:
-    image: adminer:latest
+    image: adminer:latest@sha256:74f29c416e148b98305e84446a18db7cd2c1038264dec464359d36774ef080ce
+    profiles:
+      - tools
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
-      APP_ENV: dev
       ADMINER_DESIGN: pepa-linha
       ADMINER_DEFAULT_SERVER: postgres
     ports:
       - "8082:8080"
-    networks:
-      - basango_network
-
-  mailpit:
-    image: axllent/mailpit
-    ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
-    networks:
-      - basango_network
-
-networks:
-  basango_network:
-
-volumes:
-  redis_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ./var/volumes/redis
-  postgres_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ./var/volumes/postgres
