@@ -44,10 +44,8 @@ describe.skipIf(!database)("SearchSynchronizer integration", () => {
     const articleId = "0198f0e2-5c2d-7bba-ae95-3d7eae12b2bc";
     const deletedId = "0198f0e2-5c2d-7bba-ae95-3d7eae12b2bd";
     await seedArticle(db, articleId);
-    await db.insert(articleSearchOutbox).values([
-      { articleId, operation: "upsert" },
-      { articleId: deletedId, operation: "delete" },
-    ]);
+    await queueEntry(db, articleId, "upsert");
+    await queueEntry(db, deletedId, "delete");
     indexer.documents("articles").set(deletedId, document(deletedId));
     const synchronizer = createSynchronizer(db, indexer);
 
@@ -62,7 +60,7 @@ describe.skipIf(!database)("SearchSynchronizer integration", () => {
     const indexer = new MemorySearchIndexer("articles");
     const articleId = "0198f0e2-5c2d-7bba-ae95-3d7eae12b2bc";
     await seedArticle(db, articleId);
-    await db.insert(articleSearchOutbox).values({ articleId, operation: "upsert" });
+    await queueEntry(db, articleId, "upsert");
     indexer.failNextUpsert = true;
     const synchronizer = createSynchronizer(db, indexer);
 
@@ -125,7 +123,7 @@ describe.skipIf(!database)("SearchSynchronizer integration", () => {
 
     indexer.upsertedIds = [];
     await db.update(sources).set({ displayName: "Updated source" });
-    await db.insert(articleSearchOutbox).values({ articleId: firstId, operation: "upsert" });
+    await queueEntry(db, firstId, "upsert");
     await synchronizer.resume();
 
     expect(indexer.upsertedIds).toEqual([firstId]);
@@ -208,6 +206,20 @@ class MemorySearchIndexer implements SearchIndexer {
 
     return documents;
   }
+}
+
+// PostgreSQL keeps microseconds and a JavaScript date only milliseconds, so an entry queued in the current millisecond
+// is not due yet for the synchronizer. Queue it in the past to keep the tests deterministic.
+async function queueEntry(
+  db: Database,
+  articleId: string,
+  operation: "delete" | "upsert",
+): Promise<void> {
+  const queuedAt = new Date(Date.now() - 1_000);
+
+  await db
+    .insert(articleSearchOutbox)
+    .values({ articleId, availableAt: queuedAt, operation, updatedAt: queuedAt });
 }
 
 function createSynchronizer(db: Database, indexer: SearchIndexer, batchSize = 100) {
