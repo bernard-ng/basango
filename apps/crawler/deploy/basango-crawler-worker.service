@@ -1,0 +1,27 @@
+# Long-running worker. Systemd restarts it after infrastructure failures.
+[Unit]
+Description=Basango Rust crawler worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/crawler
+EnvironmentFile=/opt/crawler/.env
+ExecStart=/opt/crawler/crawler worker
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+TimeoutStopSec=45
+User=basango
+Group=basango
+StateDirectory=crawler
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/crawler
+
+[Install]
+WantedBy=multi-user.target
