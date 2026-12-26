@@ -28,7 +28,8 @@ Content holds the articles, where they come from and what readers do with them. 
 - On a tie, the heavier category wins, then the one with the most matches.
 - An article without a known label goes to "divers-autres".
 - Adding or deleting a category, or changing its candidates, weight or identifier, puts every article back in the queue for
-  classification. The articles keep their category until an operator starts the classification.
+  classification. In production they are classified again on their own, the newest first and a limited number every minute.
+- Until its turn comes, an article keeps its category, or has none if that category was deleted.
 - The last category cannot be deleted.
 
 ## Lists and search

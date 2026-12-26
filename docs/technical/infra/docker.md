@@ -81,8 +81,17 @@ docker compose --file compose.production.yaml up --detach
 ```
 
 This is the complete setup. It builds the images from the checked-out code, creates the secrets, applies the migrations and
-starts the applications. The `scheduler` service repairs the search index every minute and removes expired ingestion data
-every day. The images run as a non-root user and have a health check.
+starts the applications. The images run as a non-root user and have a health check.
+
+The `scheduler` service runs the recurring work. It reports a task that fails and tries it again at its next turn.
+
+| Task | Runs |
+| --- | --- |
+| [Search repair](../content/search.md#full-replacement-and-ongoing-repair) | every minute |
+| [Classification of the queued articles](../content/README.md#classifying-articles) | every minute, after the search repair |
+| [Cleanup of the expired ingestion data](../ingestion/README.md#cleanup) | every day |
+
+The minute is a pause between two turns, so a turn with much work delays the next one.
 
 - The API and the dashboard listen on `127.0.0.1:3080` and `127.0.0.1:3001`, where `deploy/nginx/basango.ngandu.dev.conf`
   forwards the public domains. No other service is published.

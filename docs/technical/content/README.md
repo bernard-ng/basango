@@ -24,12 +24,18 @@ estimated number of articles.
 `packages/db/src/services/category-classifier.ts` applies the category rules. The `clustered` column of an article says that its
 category is up to date. The category queries reset it on every article when the classification rules change.
 
-Nothing classifies those articles again on its own. Run the command, which handles 50,000 articles at a time and starts with
-the newest, until none is left:
+The `scheduler` service of the [production stack](../infra/docker.md#production-stack) classifies those articles again. After
+each search repair it runs the command below, which handles at most 10,000 articles and starts with the newest, so a large
+queue takes several turns. The limit keeps the search repair from waiting. In development, run the command until none is left:
 
 ```bash
 bun run --cwd packages/db sync:categories
 ```
+
+Each transaction classifies 1,000 articles, and adds to `article_search_outbox` only those whose category changes. It locks the
+`category` table against writes, so it never applies outdated rules: a category change waits for the end of the batch, while
+reads and new articles continue. A transaction that writes the outbox before a category must call `lockCategories` first, as
+`deleteCategory` does, or it can deadlock with a batch.
 
 The categories page of the dashboard shows how many articles wait and which labels have no category. It can also copy a prompt
 that asks an AI assistant for an SQL script assigning those labels. Read the script before running it.

@@ -23,7 +23,7 @@ They are skipped unless the environment names their services:
 | Variable | Enables |
 | --- | --- |
 | `BASANGO_MEILISEARCH_INTEGRATION=true` | Tests against Meilisearch |
-| `BASANGO_SEARCH_SYNC_DATABASE_URL` | Tests of the search synchronization, which also need PostgreSQL |
+| `BASANGO_SEARCH_SYNC_DATABASE_URL` | Tests of the search synchronization and of the category classification, which need PostgreSQL |
 
 `compose.test.yaml` sets both and starts disposable services. Do not point them at a database you want to keep.
 
