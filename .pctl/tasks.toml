@@ -84,6 +84,27 @@ depends_on = ["crawler.format", "crawler.lint", "crawler.test"]
 profiles = ["local", "ci"]
 ###< crawler ###
 
+###> database ###
+[tasks."db.migrate"]
+description = "Apply the migrations to the development database"
+command = ["bun", "run", "migrate"]
+profiles = ["local"]
+
+[tasks."db.reset"]
+description = "Delete the development database and create an empty one"
+command = ["docker", "compose", "exec", "--no-TTY", "postgres", "psql", "--username", "postgres", "--dbname", "postgres", "--set", "ON_ERROR_STOP=1", "--command", "DROP DATABASE IF EXISTS app WITH (FORCE)", "--command", "CREATE DATABASE app"]
+depends_on = ["stack.services"]
+destructive = true
+profiles = ["local"]
+
+[tasks."db.rebuild"]
+description = "Delete the development database and apply every migration to an empty one"
+command = ["bun", "run", "migrate"]
+depends_on = ["db.reset"]
+destructive = true
+profiles = ["local"]
+###< database ###
+
 ###> stack ###
 [tasks."stack.up"]
 description = "Build and start the development stack in the background"
@@ -119,21 +140,21 @@ profiles = ["local"]
 ###> production ###
 [tasks."production.build"]
 description = "Build the production images"
-command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "build"]
+command = ["docker", "compose", "--file", "compose.production.yaml", "build"]
 profiles = ["production"]
 
 [tasks."production.up"]
 description = "Build, migrate and start the production stack"
-command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "up", "--build", "--detach", "--wait"]
+command = ["docker", "compose", "--file", "compose.production.yaml", "up", "--detach", "--wait"]
 profiles = ["production"]
 
 [tasks."production.logs"]
 description = "Follow the logs of the production stack"
-command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "logs", "--follow", "--tail", "100"]
+command = ["docker", "compose", "--file", "compose.production.yaml", "logs", "--follow", "--tail", "100"]
 profiles = ["production"]
 
 [tasks."production.down"]
 description = "Stop the production stack and keep its data"
-command = ["docker", "compose", "--file", "compose.production.yaml", "--env-file", ".env.docker", "down"]
+command = ["docker", "compose", "--file", "compose.production.yaml", "down"]
 profiles = ["production"]
 ###< production ###

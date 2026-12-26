@@ -46,34 +46,26 @@ dashboard server uses `VITE_PUBLIC_API_URL`.
 
 ## Production
 
-On the server, set `NODE_ENV=production` and create `.env.prod` for production-wide values. Put
-host-specific credentials in `.env.local`. For example:
+The [production stack](docker.md#production-stack) needs no environment file. It reads `.env.prod` and `.env.local` when
+they exist, for the values that it cannot choose itself:
 
 ```dotenv
-# .env.prod
-VITE_PUBLIC_API_URL=https://api.basango.ngandu.dev
-VITE_PUBLIC_URL=https://dashboard.basango.ngandu.dev
-BETTER_AUTH_URL=https://api.basango.ngandu.dev
-BETTER_AUTH_COOKIE_DOMAIN=.basango.ngandu.dev
+# .env.local
 BASANGO_SMTP_HOST=smtp.example.com
 BASANGO_SMTP_PORT=587
 BASANGO_SMTP_SECURE=false
 BASANGO_SMTP_FROM_EMAIL="Basango <noreply@basango.ngandu.dev>"
-```
-
-```dotenv
-# .env.local
-BASANGO_API_CRAWLER_TOKEN=replace-with-a-long-random-secret
-BASANGO_DATABASE_URL=postgresql://...
-BASANGO_MCP_TOKEN=replace-with-a-separate-long-random-secret
-BETTER_AUTH_SECRET=replace-with-a-long-random-secret
-BASANGO_MEILISEARCH_API_KEY=replace-with-a-long-random-master-key
 BASANGO_SMTP_USER=replace-with-the-smtp-username
 BASANGO_SMTP_PASSWORD=replace-with-the-smtp-password
+
+# Only to choose these secrets instead of using the generated ones.
+BASANGO_API_CRAWLER_TOKEN=replace-with-a-long-random-secret
+BASANGO_MCP_TOKEN=replace-with-a-separate-long-random-secret
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
 ```
 
 The crawler uses the same ingestion token as the API but reads its own configuration: `apps/crawler/.env` in development,
-`/opt/crawler/.env` on a crawler host. The MCP token is a separate read-only credential and must never
+the `.env` file beside its binary on a crawler host. The MCP token is a separate read-only credential and must never
 be reused as the crawler token.
 
 SMTP credentials are optional for servers that allow unauthenticated delivery, such as the local Mailpit service, but

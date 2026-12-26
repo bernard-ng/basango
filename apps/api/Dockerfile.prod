@@ -48,7 +48,12 @@ COPY packages/domain packages/domain
 COPY packages/logger packages/logger
 COPY packages/search packages/search
 COPY packages/tsconfig packages/tsconfig
+COPY --chmod=0555 docker/api/entrypoint.sh /usr/local/bin/basango-entrypoint
 COPY --chmod=0555 docker/api/scheduler.sh /usr/local/bin/basango-scheduler
+COPY --chmod=0555 docker/api/secrets.sh /usr/local/bin/basango-secrets
+
+# A new volume takes the owner of the folder it is mounted on.
+RUN install -d -o bun -g bun -m 0755 /var/lib/basango/secrets
 
 # The configuration loader needs a root .env file. It stays empty: every value comes from the container environment, so a
 # missing one stops the process instead of falling back to a development default.
@@ -65,4 +70,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 WORKDIR /workspace/apps/api
 
+ENTRYPOINT ["basango-entrypoint"]
 CMD ["bun", "run", "src/index.ts"]

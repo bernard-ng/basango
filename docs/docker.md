@@ -23,6 +23,7 @@ also gives the Compose command where the two differ.
 | `pctl run quality` | Runs lint and type checks on the host |
 | `pctl run test` | Runs the complete test suite in containers |
 | `pctl run test.fast` | Runs the tests that need no service, on the host |
+| `pctl run --allow-destructive db.rebuild` | Replaces the development database with an empty one |
 | `pctl --profile production run production.up` | Builds, migrates and starts the production stack |
 
 The tasks are in `.pctl/tasks.toml`. The production ones need the `production` profile, so they cannot be started by
@@ -74,8 +75,7 @@ docker compose exec postgres psql -U postgres -d app \
 
 ### Crawler
 
-The crawler has no container. It has its own releases and runs under systemd on its own machines, so it is not part of any
-Compose stack. In development it runs on the host and uses the Redis and the API of the stack:
+The crawler has no container. It runs on its own machines and schedule, so it is not part of any Compose stack. In development it runs on the host and uses the Redis and the API of the stack:
 
 ```bash
 pctl run crawler.worker
@@ -108,36 +108,39 @@ plain `bun run test`.
 
 ## Production stack
 
-`apps/api/Dockerfile.prod` and `apps/dashboard/Dockerfile.prod` build images that run as a non-root user and have a health
-check. The API image also runs the migrations and the `scheduler` service, which replaces the two cron entries of the
-[deployment guide](deployment.md): it repairs the search index every minute and removes expired ingestion data every day.
-
 ```bash
-cp docker/production.env.example .env.docker
+docker compose --file compose.production.yaml up --detach
 ```
 
-Fill in `.env.docker`, which Git ignores, then:
+This is the complete setup. It builds the images from the checked-out code, creates the secrets, applies the migrations and
+starts the applications. The `scheduler` service repairs the search index every minute and removes expired ingestion data
+every day. The images run as a non-root user and have a health check.
+
+- The API and the dashboard listen on `127.0.0.1:3080` and `127.0.0.1:3001`, where `deploy/nginx/basango.ngandu.dev.conf`
+  forwards the public domains. No other service is published.
+- The public domains are written in `compose.production.yaml`. The dashboard compiles them in.
+- The secrets are generated at the first start and kept in the `secrets` volume. `BASANGO_API_CRAWLER_TOKEN`,
+  `BASANGO_MCP_TOKEN` and `BETTER_AUTH_SECRET` can be set in `.env.local` instead. The credentials of PostgreSQL and
+  Meilisearch are always the generated ones.
+- Password reset emails need an SMTP server. Set the `BASANGO_SMTP_*` values in `.env.local`, as described in the
+  [environment guide](environment.md#production).
+- The committed `.env` is never used: its secrets are public.
+
+To create the first administrator, sign up, then give the account the `admin` role:
 
 ```bash
-pctl --profile production run production.up
+docker compose --file compose.production.yaml exec postgres psql -U basango -d basango \
+  -c "update \"user\" set role = 'admin' where email = 'admin@example.com'"
 ```
 
-Without pctl:
+Run the other commands of the API through `basango-entrypoint`, which gives them the secrets:
 
 ```bash
-docker compose -f compose.production.yaml --env-file .env.docker up --build --detach --wait
+docker compose --file compose.production.yaml exec api basango-entrypoint bun run auth:reset-password --email admin@example.com
 ```
 
-- The API and the dashboard listen on `127.0.0.1:3080` and `127.0.0.1:3001`, the addresses that
-  `deploy/nginx/basango.ngandu.dev.conf` already forwards to. PM2 uses the same ports, so stop its processes first. No other
-  service is published.
-- `VITE_PUBLIC_API_URL` and `VITE_PUBLIC_URL` are compiled into the dashboard. Rebuild after changing them.
-- The stack starts with an empty database in its own volume. Restore a dump of the current database before switching a
-  server from PM2, then rebuild the search index.
-- Pushing to `main` still deploys with PM2. The `Docker` workflow builds the images and runs the tests, and publishes
-  nothing.
-
-Back up the `postgres_data` volume. The search index can be rebuilt from it.
+Back up the `postgres_data` and `secrets` volumes together: the database keeps the password it was created with. The search
+index can be rebuilt. `down --volumes` deletes all three.
 
 ## Health endpoints
 

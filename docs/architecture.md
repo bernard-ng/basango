@@ -106,4 +106,4 @@ the [TypeScript and React code-style guide](web/code-style.md) for the normative
 - `bun run search:rebuild` rebuilds and atomically swaps the complete article index.
 - `bun run search:verify` compares PostgreSQL and Meilisearch article counts.
 
-Production crawler processes are managed by the systemd unit in `apps/crawler/deploy` rather than the Bun/PM2 application definition.
+In production, `compose.production.yaml` runs everything except the crawler, which is a standalone binary on its own machines.

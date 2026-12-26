@@ -43,7 +43,8 @@ Run only one backfill/rebuild command at a time.
 
 Every newly inserted article and every affected source/category denormalization change creates or refreshes an outbox
 entry. The API makes an immediate best-effort synchronization after the PostgreSQL commit. Run `bun run search:sync`
-periodically to drain any entries left by service failures or restarts. Failed entries use bounded exponential retry
+periodically to drain any entries left by service failures or restarts. The `scheduler` service of the production stack
+does it every minute. Failed entries use bounded exponential retry
 delays and keep their latest error for diagnosis.
 
 `bun run search:rebuild` writes the full corpus to a uniquely named temporary index using UUID keyset pagination and
