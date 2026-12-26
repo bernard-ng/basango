@@ -36,6 +36,9 @@ A state is a `StatusDot` with a tone, not a colored badge.
 owns its content: the navigation, the account menu, and the header. The header reads its breadcrumbs from the
 `staticData` of the matched routes, and a details page names its last breadcrumb with `usePageLabel`.
 
+`BrandMark` draws the logo, navy on the light theme and blue on the dark one. `apps/dashboard/src/assets/brand` holds the same
+drawing as SVG files, with and without the name. The favicon is `icon-blue.svg`, which stays visible on any tab bar.
+
 Compose a page from one of these layouts:
 
 | Page | Layout |

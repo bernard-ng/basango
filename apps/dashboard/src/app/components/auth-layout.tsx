@@ -14,7 +14,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           className="mt-auto self-center rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           to="/"
         >
-          <BrandMark className="size-12 rounded-xl" />
+          <BrandMark className="size-12" />
           <span className="sr-only">Basango Dashboard home</span>
         </Link>
         {children}

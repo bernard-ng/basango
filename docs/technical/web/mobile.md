@@ -35,4 +35,9 @@ A screen route module defines no component: it re-exports a screen owned by a fe
 queries and presentation stay outside the routing tree. The `_layout.tsx` modules are the exception and compose their navigator
 in place.
 
+## Logo
+
+`LogoMark` in `src/ui` draws the logo inside the application. The launcher icons and the splash image are in `assets/images`, and
+iOS uses `assets/expo.icon`. The native projects copy them, so run `bunx expo prebuild` after changing one.
+
 See [identity](../identity/README.md) for the session and the password reset link.
