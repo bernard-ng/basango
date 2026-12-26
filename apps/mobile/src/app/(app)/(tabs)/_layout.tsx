@@ -1,31 +1,35 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { DynamicColorIOS } from "react-native";
 
-const accentColor = DynamicColorIOS({
-  dark: "#0a84ff",
-  light: "#007aff",
-});
+import { useAppColors } from "#mobile/ui/theme";
 
 export default function TabLayout() {
+  const colors = useAppColors();
+
   return (
-    <NativeTabs tintColor={accentColor}>
+    <NativeTabs minimizeBehavior="onScrollDown" tintColor={colors.link}>
       <NativeTabs.Trigger name="articles">
-        <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} />
+        <NativeTabs.Trigger.Icon
+          md="newspaper"
+          sf={{ default: "newspaper", selected: "newspaper.fill" }}
+        />
         <NativeTabs.Trigger.Label>Actualités</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="sources">
-        <NativeTabs.Trigger.Icon sf="antenna.radiowaves.left.and.right" />
+        <NativeTabs.Trigger.Icon md="rss_feed" sf="antenna.radiowaves.left.and.right" />
         <NativeTabs.Trigger.Label>Sources</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="bookmarks">
-        <NativeTabs.Trigger.Icon sf={{ default: "bookmark", selected: "bookmark.fill" }} />
+        <NativeTabs.Trigger.Icon
+          md="bookmark"
+          sf={{ default: "bookmark", selected: "bookmark.fill" }}
+        />
         <NativeTabs.Trigger.Label>Signets</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Icon sf={{ default: "person", selected: "person.fill" }} />
+        <NativeTabs.Trigger.Icon md="person" sf={{ default: "person", selected: "person.fill" }} />
         <NativeTabs.Trigger.Label>Profil</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

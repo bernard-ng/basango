@@ -16,9 +16,9 @@ export function ArticleListFooter({ hasError, isLoading, onRetry }: ArticleListF
   return (
     <YStack alignItems="center" paddingVertical="$4">
       {isLoading ? (
-        <Spinner color="$primary" size="small" />
+        <Spinner color="$mutedColor" size="small" />
       ) : (
-        <Button onPress={onRetry} size="$2" variant="ghost">
+        <Button onPress={onRetry} size="small" variant="secondary">
           Réessayer
         </Button>
       )}

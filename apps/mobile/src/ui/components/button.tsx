@@ -1,96 +1,98 @@
 import type { ReactNode } from "react";
 import type { GetProps } from "tamagui";
-import { Spinner, Button as TamaguiButton, styled } from "tamagui";
+import { Spinner, XStack, styled } from "tamagui";
 
-const StyledButton = styled(TamaguiButton, {
-  borderRadius: "$4",
-  borderWidth: 0,
+import { Text } from "#mobile/ui/components/text";
+import { pillRadius } from "#mobile/ui/layout";
 
-  defaultVariants: {
-    variant: "primary",
-  },
-  fontSize: "$5",
-  fontWeight: "600",
-  minHeight: 44,
-  paddingHorizontal: "$4",
-  size: "$4",
-
+/** A button is a pill, like on the dashboard: a press changes its color and moves nothing. */
+const ButtonFrame = styled(XStack, {
+  accessibilityRole: "button",
+  alignItems: "center",
+  borderColor: "transparent",
+  borderRadius: pillRadius,
+  borderWidth: 1,
+  gap: 6,
+  justifyContent: "center",
   variants: {
+    size: {
+      large: { minHeight: 44, paddingHorizontal: 16, paddingVertical: 6 },
+      small: { minHeight: 30, paddingHorizontal: 12, paddingVertical: 4 },
+    },
     variant: {
       destructive: {
-        backgroundColor: "$danger",
-        color: "white",
-        pressStyle: { opacity: 0.82, scale: 0.985 },
+        backgroundColor: "$destructive",
+        pressStyle: { backgroundColor: "$destructivePress" },
       },
       ghost: {
         backgroundColor: "transparent",
-        color: "$color",
-        pressStyle: { backgroundColor: "$surface", scale: 0.985 },
-      },
-      outline: {
-        backgroundColor: "$card",
-        borderColor: "$borderColor",
-        borderWidth: 1,
-        color: "$color",
-        pressStyle: { backgroundColor: "$surface", scale: 0.985 },
+        pressStyle: { backgroundColor: "$controlActive" },
       },
       primary: {
         backgroundColor: "$primary",
-        color: "$primaryForeground",
-        pressStyle: { opacity: 0.82, scale: 0.985 },
+        pressStyle: { backgroundColor: "$primaryPress" },
       },
       secondary: {
-        backgroundColor: "$surface",
-        color: "$color",
-        pressStyle: { opacity: 0.78, scale: 0.985 },
+        backgroundColor: "$control",
+        borderColor: "$fieldBorder",
+        pressStyle: { backgroundColor: "$controlActive" },
       },
     },
   } as const,
 });
 
-type ButtonProps = Omit<GetProps<typeof StyledButton>, "children"> & {
-  children: ReactNode;
+const labelColors = {
+  destructive: "white",
+  ghost: "$color",
+  primary: "$primaryForeground",
+  secondary: "$color",
+} as const;
+
+export type ButtonProps = Omit<
+  GetProps<typeof ButtonFrame>,
+  "children" | "disabled" | "size" | "variant"
+> & {
+  children: string;
+  disabled?: boolean;
+  icon?: ReactNode;
   isLoading?: boolean;
+  size?: "large" | "small";
+  variant?: keyof typeof labelColors;
 };
 
 export function Button({
   accessibilityState,
   children,
-  disabled,
+  disabled = false,
+  icon,
   isLoading = false,
-  variant,
+  size = "large",
+  variant = "primary",
   ...props
 }: ButtonProps) {
   const isDisabled = disabled || isLoading;
-  const resolvedVariant = variant ?? "primary";
+  const color = labelColors[variant];
 
   return (
-    <StyledButton
-      accessibilityRole="button"
-      accessibilityState={{
-        ...accessibilityState,
-        busy: isLoading,
-        disabled: Boolean(isDisabled),
-      }}
+    <ButtonFrame
+      accessibilityLabel={children}
+      accessibilityState={{ ...accessibilityState, busy: isLoading, disabled: isDisabled }}
+      accessible
       disabled={isDisabled}
-      icon={
-        isLoading ? (
-          <Spinner
-            color={
-              resolvedVariant === "primary"
-                ? "$primaryForeground"
-                : resolvedVariant === "destructive"
-                  ? "white"
-                  : "$color"
-            }
-          />
-        ) : undefined
-      }
-      opacity={isDisabled ? 0.38 : 1}
-      variant={resolvedVariant}
+      hitSlop={size === "small" ? 7 : undefined}
+      opacity={disabled ? 0.4 : 1}
+      size={size}
+      variant={variant}
       {...props}
     >
-      {isLoading ? null : children}
-    </StyledButton>
+      {/* The label keeps its place while the button works, so that the button keeps its width. */}
+      <XStack alignItems="center" gap={6} opacity={isLoading ? 0 : 1}>
+        {icon}
+        <Text color={color} fontSize={size === "large" ? 14 : 13} numberOfLines={1} variant="label">
+          {children}
+        </Text>
+      </XStack>
+      {isLoading ? <Spinner color={color} position="absolute" size="small" /> : null}
+    </ButtonFrame>
   );
 }

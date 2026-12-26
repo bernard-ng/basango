@@ -1,21 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Trash2Icon } from "lucide-react-native";
-import { Alert, FlatList } from "react-native";
-import { Button as TamaguiButton, YStack } from "tamagui";
+import { BookmarkIcon } from "lucide-react-native";
+import { Alert } from "react-native";
+import { YStack } from "tamagui";
 
 import { useTRPC } from "#mobile/application/trpc/client";
 import { ArticleCard } from "#mobile/features/content/articles/components/article-card";
-import { ArticleListFooter } from "#mobile/features/content/articles/components/article-list-footer";
+import { ArticleList } from "#mobile/features/content/articles/components/article-list";
+import { describeBookmark } from "#mobile/features/content/bookmarks/describe-bookmark";
 import { useInfiniteBookmarkArticles } from "#mobile/features/content/bookmarks/hooks/use-infinite-bookmark-articles";
 import { Screen } from "#mobile/ui/components/screen";
 import { EmptyState, ErrorState, LoadingState } from "#mobile/ui/components/status-state";
+import { SwipeToRemove } from "#mobile/ui/components/swipe-to-remove";
 import { Text } from "#mobile/ui/components/text";
-import { screenBottomPadding, screenGutter } from "#mobile/ui/layout";
-import { useAppColors } from "#mobile/ui/theme";
+import { screenGutter } from "#mobile/ui/layout";
 
 export function BookmarkDetailsScreen() {
-  const colors = useAppColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
@@ -24,6 +24,9 @@ export function BookmarkDetailsScreen() {
   const articles = useInfiniteBookmarkArticles(id);
   const deleteBookmark = useMutation(
     trpc.public.bookmarks.delete.mutationOptions({
+      onError(error) {
+        Alert.alert("Suppression impossible", error.message || "Réessayez dans un instant.");
+      },
       onSuccess() {
         void queryClient.invalidateQueries(trpc.public.bookmarks.list.queryFilter());
         router.back();
@@ -32,6 +35,9 @@ export function BookmarkDetailsScreen() {
   );
   const removeArticle = useMutation(
     trpc.public.bookmarks.removeArticle.mutationOptions({
+      onError(error) {
+        Alert.alert("Retrait impossible", error.message || "Réessayez dans un instant.");
+      },
       onSuccess() {
         void articles.refetch();
         void queryClient.invalidateQueries(trpc.public.bookmarks.list.queryFilter());
@@ -64,7 +70,7 @@ export function BookmarkDetailsScreen() {
 
   if (bookmarks.isPending || articles.isPending) {
     return (
-      <Screen backgroundColor="$groupedBackground" hasNativeHeader>
+      <Screen hasNativeHeader>
         <LoadingState label="Chargement du signet…" />
       </Screen>
     );
@@ -72,15 +78,14 @@ export function BookmarkDetailsScreen() {
 
   if (bookmarks.isError || (articles.isError && articles.articles.length === 0) || !bookmark) {
     return (
-      <Screen backgroundColor="$groupedBackground" hasNativeHeader>
+      <Screen hasNativeHeader>
         <ErrorState onRetry={() => void Promise.all([bookmarks.refetch(), articles.refetch()])} />
       </Screen>
     );
   }
 
   return (
-    <Screen backgroundColor="$groupedBackground" hasNativeHeader>
-      <Stack.Title style={{ color: colors.foreground }}>{bookmark.name}</Stack.Title>
+    <Screen hasNativeHeader>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu accessibilityLabel="Actions du signet" icon="ellipsis">
           <Stack.Toolbar.MenuAction
@@ -104,58 +109,27 @@ export function BookmarkDetailsScreen() {
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
-      <FlatList
-        contentContainerStyle={{
-          paddingBottom: screenBottomPadding,
-          paddingHorizontal: screenGutter,
-        }}
-        contentInsetAdjustmentBehavior="automatic"
-        data={articles.articles}
-        ItemSeparatorComponent={() => <YStack height="$2" />}
-        keyExtractor={(article) => article.id}
-        ListEmptyComponent={
+      <ArticleList
+        emptyState={
           <EmptyState
             description="Ouvrez un article et touchez l’icône de signet pour l’ajouter ici."
+            icon={BookmarkIcon}
             title="Collection vide"
           />
         }
-        ListFooterComponent={
-          <ArticleListFooter
-            hasError={articles.isFetchNextPageError}
-            isLoading={articles.isFetchingNextPage}
-            onRetry={articles.loadNextPage}
-          />
-        }
-        ListHeaderComponent={
-          <YStack gap="$2" marginBottom="$4">
-            {bookmark.description ? <Text variant="caption">{bookmark.description}</Text> : null}
-            <Text color="$primary" variant="caption">
-              {bookmark.articlesCount} articles · {bookmark.isPublic ? "Public" : "Privé"}
-            </Text>
+        feed={articles}
+        header={
+          <YStack gap={6} paddingBottom={12} paddingHorizontal={screenGutter} paddingTop={8}>
+            <Text variant="display">{bookmark.name}</Text>
+            {bookmark.description ? <Text color="$mutedColor">{bookmark.description}</Text> : null}
+            <Text variant="caption">{describeBookmark(bookmark)}</Text>
           </YStack>
         }
-        onEndReached={articles.loadNextPage}
-        onEndReachedThreshold={0.6}
-        renderItem={({ item }) => (
-          <YStack gap="$1">
-            <ArticleCard article={item} />
-            <TamaguiButton
-              alignSelf="flex-end"
-              backgroundColor="transparent"
-              borderWidth={0}
-              height={34}
-              icon={<Trash2Icon color={colors.muted} size={15} strokeWidth={1.8} />}
-              marginBottom="$3"
-              onPress={() => handleRemoveArticle(item.id)}
-              paddingHorizontal="$1"
-              pressStyle={{ opacity: 0.7 }}
-            >
-              Retirer
-            </TamaguiButton>
-          </YStack>
+        renderArticle={(article) => (
+          <SwipeToRemove label="Retirer" onRemove={() => handleRemoveArticle(article.id)}>
+            <ArticleCard article={article} onRemove={() => handleRemoveArticle(article.id)} />
+          </SwipeToRemove>
         )}
-        showsVerticalScrollIndicator={false}
-        style={{ backgroundColor: colors.groupedBackground, flex: 1 }}
       />
     </Screen>
   );

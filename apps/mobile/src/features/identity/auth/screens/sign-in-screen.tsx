@@ -1,17 +1,15 @@
 import { loginSchema } from "@basango/domain/models";
-import { Link } from "expo-router";
 import { Controller } from "react-hook-form";
-import { ScrollView, YStack } from "tamagui";
 import type z from "zod";
 
 import { authClient } from "#mobile/application/auth/auth-client";
 import { useZodForm } from "#mobile/application/hooks/use-zod-form";
 import { getAuthErrorMessage } from "#mobile/features/identity/auth/auth-error";
+import { AuthScreen, AuthScreenLink } from "#mobile/features/identity/auth/components/auth-screen";
 import { Button } from "#mobile/ui/components/button";
+import { FormMessage } from "#mobile/ui/components/form-message";
 import { Input } from "#mobile/ui/components/input";
 import { PasswordInput } from "#mobile/ui/components/password-input";
-import { KeyboardScreen } from "#mobile/ui/components/screen";
-import { Text } from "#mobile/ui/components/text";
 
 type LoginForm = z.infer<typeof loginSchema>;
 
@@ -38,84 +36,59 @@ export function SignInScreen() {
   }
 
   return (
-    <KeyboardScreen hasNativeHeader>
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          gap: 16,
-          justifyContent: "space-between",
-          paddingBottom: 24,
-          paddingHorizontal: 16,
-          paddingTop: 20,
-        }}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
+    <AuthScreen
+      description="Connectez-vous pour retrouver vos sources et vos signets."
+      footer={
+        <AuthScreenLink
+          href="/(auth)/sign-up"
+          label="Créer un compte"
+          question="Vous n’avez pas de compte ?"
+        />
+      }
+      title="Bon retour sur Basango"
+    >
+      <Controller
+        control={form.control}
+        name="email"
+        render={({ field, fieldState }) => (
+          <Input
+            autoCapitalize="none"
+            autoComplete="email"
+            error={fieldState.error?.message}
+            keyboardType="email-address"
+            label="Adresse e-mail"
+            onBlur={field.onBlur}
+            onChangeText={field.onChange}
+            placeholder="vous@exemple.com"
+            value={field.value}
+          />
+        )}
+      />
+      <Controller
+        control={form.control}
+        name="password"
+        render={({ field, fieldState }) => (
+          <PasswordInput
+            error={fieldState.error?.message}
+            label="Mot de passe"
+            onBlur={field.onBlur}
+            onChangeText={field.onChange}
+            onSubmitEditing={() => void form.handleSubmit(handleSignIn)()}
+            placeholder="Votre mot de passe"
+            returnKeyType="go"
+            value={field.value}
+          />
+        )}
+      />
+      <AuthScreenLink align="right" href="/(auth)/forgot-password" label="Mot de passe oublié ?" />
+      <FormMessage>{error}</FormMessage>
+      <Button
+        disabled={!form.formState.isValid && !form.formState.errors.root}
+        isLoading={form.formState.isSubmitting}
+        onPress={form.handleSubmit(handleSignIn)}
       >
-        <YStack flex={1} gap="$4">
-          <Text>Bienvenue sur Basango, la plateforme d’actualités intelligente.</Text>
-
-          <YStack gap="$2">
-            <Controller
-              control={form.control}
-              name="email"
-              render={({ field, fieldState }) => (
-                <Input
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  error={fieldState.error?.message}
-                  keyboardType="email-address"
-                  label="Adresse e-mail"
-                  onBlur={field.onBlur}
-                  onChangeText={field.onChange}
-                  placeholder="vous@exemple.com"
-                  value={field.value}
-                />
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="password"
-              render={({ field, fieldState }) => (
-                <PasswordInput
-                  error={fieldState.error?.message}
-                  label="Mot de passe"
-                  onBlur={field.onBlur}
-                  onChangeText={field.onChange}
-                  placeholder="Votre mot de passe"
-                  value={field.value}
-                />
-              )}
-            />
-
-            <Link asChild href="/(auth)/forgot-password">
-              <Text color="$primary">Mot de passe oublié ?</Text>
-            </Link>
-
-            {error ? (
-              <Text color="$danger" variant="caption">
-                {error}
-              </Text>
-            ) : null}
-          </YStack>
-
-          <Text variant="caption">
-            En continuant, vous acceptez les conditions d’utilisation de Basango et reconnaissez
-            avoir lu notre politique de confidentialité.
-          </Text>
-
-          <Link asChild href="/(auth)/sign-up">
-            <Text>Vous n’avez pas de compte ? Créer un compte</Text>
-          </Link>
-        </YStack>
-
-        <Button
-          disabled={!form.formState.isValid}
-          isLoading={form.formState.isSubmitting}
-          onPress={form.handleSubmit(handleSignIn)}
-        >
-          Se connecter
-        </Button>
-      </ScrollView>
-    </KeyboardScreen>
+        Se connecter
+      </Button>
+    </AuthScreen>
   );
 }

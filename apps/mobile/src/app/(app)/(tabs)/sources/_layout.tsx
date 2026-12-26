@@ -11,13 +11,7 @@ export default function SourcesLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index">
-        <Stack.Title
-          large
-          largeStyle={{ color: colors.foreground }}
-          style={{ color: colors.foreground }}
-        >
-          Sources
-        </Stack.Title>
+        <Stack.Title large>Sources</Stack.Title>
       </Stack.Screen>
       <Stack.Screen name="[id]" options={{ ...fadeHeaderOptions, title: "Source" }} />
     </Stack>

@@ -1,5 +1,6 @@
-import { MailIcon, ShieldCheckIcon, SunMoonIcon, UserRoundIcon } from "lucide-react-native";
-import { ActionSheetIOS, Alert, ScrollView } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
+import { MoonIcon, SmartphoneIcon, SunIcon } from "lucide-react-native";
+import { Alert, ScrollView } from "react-native";
 import { XStack, YStack } from "tamagui";
 
 import {
@@ -8,15 +9,22 @@ import {
   useAppearance,
 } from "#mobile/application/appearance";
 import { authClient } from "#mobile/application/auth/auth-client";
-import { GroupedIcon, GroupedRow, GroupedSection } from "#mobile/ui/components/grouped-list";
+import { GroupedRow, GroupedSection } from "#mobile/ui/components/grouped-list";
 import { SourceAvatar } from "#mobile/ui/components/source-avatar";
+import { StatusDot } from "#mobile/ui/components/status-dot";
 import { LoadingState } from "#mobile/ui/components/status-state";
 import { Text } from "#mobile/ui/components/text";
 import { screenBottomPadding, screenGutter, sectionGap } from "#mobile/ui/layout";
 import { useAppColors } from "#mobile/ui/theme";
 
+const appearanceOptions = [
+  { icon: SmartphoneIcon, value: "system" },
+  { icon: SunIcon, value: "light" },
+  { icon: MoonIcon, value: "dark" },
+] as const satisfies readonly { icon: LucideIcon; value: AppearancePreference }[];
+
 export function AccountScreen() {
-  const { preference, resolvedScheme, setPreference } = useAppearance();
+  const { preference, setPreference } = useAppearance();
   const colors = useAppColors();
   const session = authClient.useSession();
   const user = session.data?.user;
@@ -36,38 +44,15 @@ export function AccountScreen() {
     ]);
   }
 
-  function chooseAppearance() {
-    const preferences: AppearancePreference[] = ["system", "light", "dark"];
-    const options = preferences.map((option) =>
-      option === preference ? `✓ ${appearanceLabels[option]}` : appearanceLabels[option],
-    );
-
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        cancelButtonIndex: options.length,
-        options: [...options, "Annuler"],
-        title: "Apparence",
-        userInterfaceStyle: resolvedScheme,
-      },
-      (selectedIndex) => {
-        const selectedPreference = preferences[selectedIndex];
-
-        if (selectedPreference) {
-          setPreference(selectedPreference);
-        }
-      },
-    );
-  }
-
   return (
     <ScrollView
       contentContainerStyle={{
         gap: sectionGap,
         paddingBottom: screenBottomPadding,
         paddingHorizontal: screenGutter,
+        paddingTop: 8,
       }}
       contentInsetAdjustmentBehavior="automatic"
-      showsVerticalScrollIndicator={false}
       style={{ backgroundColor: colors.groupedBackground, flex: 1 }}
     >
       {!user ? (
@@ -75,10 +60,10 @@ export function AccountScreen() {
       ) : (
         <>
           <GroupedSection>
-            <XStack alignItems="center" gap="$4" minHeight={88} padding="$4">
-              <SourceAvatar name={user.name} size="medium" />
-              <YStack flex={1} gap="$0.5">
-                <Text fontSize="$6" fontWeight="600" numberOfLines={1}>
+            <XStack alignItems="center" gap={14} padding={16}>
+              <SourceAvatar name={user.name} size="large" />
+              <YStack flex={1} gap={2}>
+                <Text numberOfLines={1} variant="heading">
                   {user.name}
                 </Text>
                 <Text numberOfLines={1} variant="caption">
@@ -86,52 +71,26 @@ export function AccountScreen() {
                 </Text>
               </YStack>
             </XStack>
-          </GroupedSection>
-
-          <GroupedSection title="Informations personnelles">
             <GroupedRow
-              icon={
-                <GroupedIcon>
-                  <UserRoundIcon color="white" size={18} strokeWidth={1.9} />
-                </GroupedIcon>
-              }
-              label="Nom"
-              showSeparator
-              value={user.name}
-            />
-            <GroupedRow
-              icon={
-                <GroupedIcon>
-                  <MailIcon color="white" size={17} strokeWidth={1.9} />
-                </GroupedIcon>
-              }
               label="Adresse e-mail"
-              showSeparator
-              value={user.email}
-            />
-            <GroupedRow
-              icon={
-                <GroupedIcon>
-                  <ShieldCheckIcon color="white" size={17} strokeWidth={1.9} />
-                </GroupedIcon>
+              trailing={
+                <StatusDot tone={user.emailVerified ? "success" : "warning"}>
+                  {user.emailVerified ? "Vérifiée" : "Non vérifiée"}
+                </StatusDot>
               }
-              label="Compte"
-              value={user.emailVerified ? "E-mail vérifié" : "E-mail non vérifié"}
             />
           </GroupedSection>
 
-          <GroupedSection title="Apparence">
-            <GroupedRow
-              accessibilityHint="Choisit le thème système, clair ou sombre"
-              icon={
-                <GroupedIcon>
-                  <SunMoonIcon color="white" size={17} strokeWidth={1.9} />
-                </GroupedIcon>
-              }
-              label="Thème"
-              onPress={chooseAppearance}
-              value={appearanceLabels[preference]}
-            />
+          <GroupedSection separatorInset={48} title="Apparence">
+            {appearanceOptions.map(({ icon: AppearanceIcon, value }) => (
+              <GroupedRow
+                icon={<AppearanceIcon color={colors.mutedColor} size={20} strokeWidth={1.8} />}
+                isSelected={value === preference}
+                key={value}
+                label={appearanceLabels[value]}
+                onPress={() => setPreference(value)}
+              />
+            ))}
           </GroupedSection>
 
           <GroupedSection>

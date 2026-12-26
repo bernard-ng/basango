@@ -13,9 +13,9 @@ export function Switch({ checked, onCheckedChange, ...props }: SwitchProps) {
 
   return (
     <NativeSwitch
-      ios_backgroundColor={colors.border}
+      ios_backgroundColor={colors.switchOff}
       onValueChange={onCheckedChange}
-      trackColor={{ false: colors.border, true: colors.primary }}
+      trackColor={{ false: colors.switchOff, true: colors.primary }}
       value={checked}
       {...props}
     />

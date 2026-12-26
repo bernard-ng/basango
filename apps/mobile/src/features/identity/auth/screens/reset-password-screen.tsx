@@ -1,15 +1,14 @@
 import { resetPasswordSchema } from "@basango/domain/models";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Controller } from "react-hook-form";
-import { YStack } from "tamagui";
 import type z from "zod";
 
 import { authClient } from "#mobile/application/auth/auth-client";
 import { useZodForm } from "#mobile/application/hooks/use-zod-form";
+import { AuthScreen } from "#mobile/features/identity/auth/components/auth-screen";
 import { Button } from "#mobile/ui/components/button";
+import { FormMessage } from "#mobile/ui/components/form-message";
 import { PasswordInput } from "#mobile/ui/components/password-input";
-import { KeyboardScreen } from "#mobile/ui/components/screen";
-import { Text } from "#mobile/ui/components/text";
 
 import { getAuthErrorMessage } from "../auth-error";
 
@@ -46,64 +45,49 @@ export function ResetPasswordScreen() {
   }
 
   return (
-    <KeyboardScreen hasNativeHeader>
-      <YStack
-        flex={1}
-        gap="$4"
-        justifyContent="space-between"
-        paddingBottom="$6"
-        paddingHorizontal="$4"
-        paddingTop="$5"
+    <AuthScreen
+      description="Choisissez un mot de passe d’au moins huit caractères."
+      title="Nouveau mot de passe"
+    >
+      <Controller
+        control={form.control}
+        name="password"
+        render={({ field, fieldState }) => (
+          <PasswordInput
+            autoComplete="new-password"
+            error={fieldState.error?.message}
+            label="Nouveau mot de passe"
+            onBlur={field.onBlur}
+            onChangeText={field.onChange}
+            value={field.value}
+          />
+        )}
+      />
+      <Controller
+        control={form.control}
+        name="confirmPassword"
+        render={({ field, fieldState }) => (
+          <PasswordInput
+            autoComplete="new-password"
+            error={fieldState.error?.message}
+            label="Confirmer le mot de passe"
+            onBlur={field.onBlur}
+            onChangeText={field.onChange}
+            onSubmitEditing={() => void form.handleSubmit(handleReset)()}
+            returnKeyType="go"
+            value={field.value}
+          />
+        )}
+      />
+      <FormMessage>{error}</FormMessage>
+      <Button
+        disabled={(!form.formState.isValid && !form.formState.errors.root) || !token}
+        isLoading={form.formState.isSubmitting}
+        onPress={form.handleSubmit(handleReset)}
       >
-        <YStack flex={1} gap="$4">
-          <Text>Choisissez un mot de passe d’au moins huit caractères.</Text>
-
-          <YStack gap="$2">
-            <Controller
-              control={form.control}
-              name="password"
-              render={({ field, fieldState }) => (
-                <PasswordInput
-                  autoComplete="new-password"
-                  error={fieldState.error?.message}
-                  label="Nouveau mot de passe"
-                  onBlur={field.onBlur}
-                  onChangeText={field.onChange}
-                  value={field.value}
-                />
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="confirmPassword"
-              render={({ field, fieldState }) => (
-                <PasswordInput
-                  autoComplete="new-password"
-                  error={fieldState.error?.message}
-                  label="Confirmer le mot de passe"
-                  onBlur={field.onBlur}
-                  onChangeText={field.onChange}
-                  value={field.value}
-                />
-              )}
-            />
-            {error ? (
-              <Text color="$danger" variant="caption">
-                {error}
-              </Text>
-            ) : null}
-          </YStack>
-        </YStack>
-
-        <Button
-          disabled={!form.formState.isValid || !token}
-          isLoading={form.formState.isSubmitting}
-          onPress={form.handleSubmit(handleReset)}
-        >
-          Enregistrer le mot de passe
-        </Button>
-      </YStack>
-    </KeyboardScreen>
+        Enregistrer le mot de passe
+      </Button>
+    </AuthScreen>
   );
 }
 

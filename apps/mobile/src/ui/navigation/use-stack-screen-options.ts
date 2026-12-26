@@ -8,9 +8,9 @@ export function useStackScreenOptions(backgroundColor?: string) {
     contentStyle: { backgroundColor: resolvedBackgroundColor },
     headerBackButtonDisplayMode: "minimal" as const,
     headerBackButtonMenuEnabled: true,
-    headerLargeTitleStyle: { color: colors.foreground },
-    headerTintColor: colors.primary,
-    headerTitleStyle: { color: colors.foreground },
+    headerLargeTitleStyle: { color: colors.color },
+    headerTintColor: colors.color,
+    headerTitleStyle: { color: colors.color },
     scrollEdgeEffects: { top: "soft" as const },
   };
 }

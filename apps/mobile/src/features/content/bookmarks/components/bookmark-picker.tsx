@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { ScrollView, YStack } from "tamagui";
+import { ScrollView } from "tamagui";
 
 import { useTRPC } from "#mobile/application/trpc/client";
-import { BookmarkRow } from "#mobile/features/content/bookmarks/components/bookmark-row";
+import { describeBookmark } from "#mobile/features/content/bookmarks/describe-bookmark";
 import { useArticleBookmarks } from "#mobile/features/content/bookmarks/hooks/use-article-bookmarks";
+import { GroupedRow, GroupedSection } from "#mobile/ui/components/grouped-list";
 import { EmptyState, ErrorState, LoadingState } from "#mobile/ui/components/status-state";
+import { screenGutter } from "#mobile/ui/layout";
 
 type BookmarkPickerProps = {
   articleId: string;
@@ -25,7 +27,7 @@ export function BookmarkPicker({ articleId }: BookmarkPickerProps) {
   return (
     <ScrollView
       backgroundColor="$groupedBackground"
-      contentContainerStyle={{ paddingBottom: 24, paddingHorizontal: 20, paddingTop: 12 }}
+      contentContainerStyle={{ paddingBottom: 24, paddingHorizontal: screenGutter, paddingTop: 12 }}
       contentInsetAdjustmentBehavior="automatic"
     >
       {isPending ? <LoadingState /> : null}
@@ -37,18 +39,18 @@ export function BookmarkPicker({ articleId }: BookmarkPickerProps) {
         />
       ) : null}
       {!isPending && !isError && bookmarkItems.length > 0 ? (
-        <YStack backgroundColor="$card" borderRadius="$5" overflow="hidden">
-          {bookmarkItems.map((bookmark, index) => (
-            <BookmarkRow
-              bookmark={bookmark}
+        <GroupedSection>
+          {bookmarkItems.map((bookmark) => (
+            <GroupedRow
               disabled={articleBookmarks.isUpdating}
               isSelected={articleBookmarks.bookmarkIds.has(bookmark.id)}
               key={bookmark.id}
+              label={bookmark.name}
               onPress={() => articleBookmarks.toggleBookmark(bookmark.id)}
-              showSeparator={index < bookmarkItems.length - 1}
+              subtitle={describeBookmark(bookmark)}
             />
           ))}
-        </YStack>
+        </GroupedSection>
       ) : null}
     </ScrollView>
   );

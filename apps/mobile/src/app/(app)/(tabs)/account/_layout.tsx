@@ -10,13 +10,7 @@ export default function AccountLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index">
-        <Stack.Title
-          large
-          largeStyle={{ color: colors.foreground }}
-          style={{ color: colors.foreground }}
-        >
-          Profil
-        </Stack.Title>
+        <Stack.Title large>Profil</Stack.Title>
       </Stack.Screen>
     </Stack>
   );

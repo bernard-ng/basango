@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { authClient } from "#mobile/application/auth/auth-client";
 import { RootProvider } from "#mobile/application/root-provider";
 import { LoadingState } from "#mobile/ui/components/status-state";
+import { fadeHeaderOptions } from "#mobile/ui/navigation/fade-header-options";
 import { useStackScreenOptions } from "#mobile/ui/navigation/use-stack-screen-options";
 
 void SplashScreen.preventAutoHideAsync();
@@ -38,7 +39,7 @@ function RootNavigator() {
       <Stack.Screen name="index" />
       <Stack.Screen
         name="reset-password"
-        options={{ headerShown: true, title: "Nouveau mot de passe" }}
+        options={{ ...fadeHeaderOptions, headerShown: true, title: "" }}
       />
 
       <Stack.Protected guard={!isAuthenticated}>

@@ -1,23 +1,45 @@
 import type { ParagraphProps } from "tamagui";
-import { H2, H4, Paragraph } from "tamagui";
+import { Paragraph } from "tamagui";
 
-export type TextProps = ParagraphProps & {
-  variant?: "body" | "caption" | "display" | "heading" | "label" | "title";
-};
+export type TextVariant =
+  | "body"
+  | "caption"
+  | "display"
+  | "heading"
+  | "headline"
+  | "label"
+  | "reading"
+  | "title";
 
+export type TextProps = Omit<ParagraphProps, "size"> & { variant?: TextVariant };
+
+const variantProps = {
+  body: { fontSize: 13, lineHeight: 20 },
+  caption: { color: "$mutedColor", fontSize: 12, lineHeight: 16 },
+  display: {
+    accessibilityRole: "header",
+    fontSize: 24,
+    fontWeight: "600",
+    letterSpacing: -0.3,
+    lineHeight: 30,
+  },
+  heading: {
+    accessibilityRole: "header",
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: -0.2,
+    lineHeight: 20,
+  },
+  headline: { fontSize: 13, fontWeight: "600", letterSpacing: -0.1, lineHeight: 18 },
+  label: { fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  reading: { fontSize: 15, lineHeight: 25 },
+  title: { fontSize: 15, fontWeight: "600", letterSpacing: -0.2, lineHeight: 20 },
+} as const satisfies Record<TextVariant, ParagraphProps>;
+
+/**
+ * Text by role, at the sizes of the dashboard: 24 for a page, 15 for a part of it, 13 for what is read, 12 for what describes it.
+ * A screen names the role and keeps its own sizes out of it.
+ */
 export function Text({ variant = "body", ...props }: TextProps) {
-  switch (variant) {
-    case "caption":
-      return <Paragraph color="$mutedColor" fontSize="$2" lineHeight="$1" {...props} />;
-    case "display":
-      return <H2 fontWeight="bold" lineHeight="$8" {...props} />;
-    case "heading":
-      return <H4 alignSelf="flex-start" fontWeight="bold" {...props} />;
-    case "label":
-      return <Paragraph fontWeight="600" {...props} />;
-    case "title":
-      return <Paragraph fontSize="$5" fontWeight="600" {...props} />;
-    default:
-      return <Paragraph {...props} />;
-  }
+  return <Paragraph color="$color" {...variantProps[variant]} {...props} />;
 }

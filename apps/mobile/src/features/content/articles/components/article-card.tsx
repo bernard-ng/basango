@@ -1,53 +1,58 @@
 import { Image } from "expo-image";
-import { Link } from "expo-router";
 import { XStack, YStack } from "tamagui";
 
+import { ArticleLink } from "#mobile/features/content/articles/components/article-link";
 import { SourceReference } from "#mobile/features/content/articles/components/source-reference";
 import { formatRelativeTime } from "#mobile/features/content/shared/format-relative-time";
 import { toPlainText } from "#mobile/features/content/shared/to-plain-text";
 import type { ArticleOverview } from "#mobile/features/content/types";
 import { Text } from "#mobile/ui/components/text";
+import { fieldRadius, screenGutter } from "#mobile/ui/layout";
 
 type ArticleCardProps = {
   article: ArticleOverview;
+  onRemove?: () => void;
   showSource?: boolean;
 };
 
-export function ArticleCard({ article, showSource = true }: ArticleCardProps) {
+/** An article in a list. The row goes from edge to edge, so that a press highlights all of it. */
+export function ArticleCard({ article, onRemove, showSource = true }: ArticleCardProps) {
   return (
-    <Link asChild href={{ params: { id: article.id }, pathname: "/(app)/(tabs)/articles/[id]" }}>
-      <YStack paddingVertical="$2" pressStyle={{ opacity: 0.72 }}>
-        <XStack alignItems="center" gap="$3">
-          <YStack flex={1} gap="$2">
-            <Text fontSize="$5" fontWeight="600" numberOfLines={2}>
+    <ArticleLink article={article} onRemove={onRemove}>
+      <XStack
+        alignItems="flex-start"
+        backgroundColor="$background"
+        gap={12}
+        paddingHorizontal={screenGutter}
+        paddingVertical={12}
+        pressStyle={{ backgroundColor: "$rowPress" }}
+      >
+        <YStack flex={1} gap={5}>
+          {showSource ? (
+            <SourceReference publishedAt={article.publishedAt} source={article.source} />
+          ) : (
+            <Text variant="caption">{formatRelativeTime(article.publishedAt)}</Text>
+          )}
+          <YStack gap={3}>
+            <Text numberOfLines={3} variant="headline">
               {toPlainText(article.title)}
             </Text>
             {article.excerpt ? (
-              <Text color="$colorHover" fontSize="$3" numberOfLines={2}>
+              <Text numberOfLines={2} variant="caption">
                 {toPlainText(article.excerpt)}
               </Text>
             ) : null}
           </YStack>
-          {article.image ? (
-            <Image
-              contentFit="cover"
-              source={{ uri: article.image }}
-              style={{ borderRadius: 12, height: 90, width: 120 }}
-              transition={180}
-            />
-          ) : null}
-        </XStack>
-        <XStack
-          alignItems="center"
-          justifyContent={showSource ? "space-between" : "flex-start"}
-          marginTop="$3"
-        >
-          {showSource ? <SourceReference source={article.source} /> : null}
-          <Text flexShrink={0} variant="caption">
-            {formatRelativeTime(article.publishedAt)}
-          </Text>
-        </XStack>
-      </YStack>
-    </Link>
+        </YStack>
+        {article.image ? (
+          <Image
+            contentFit="cover"
+            source={{ uri: article.image }}
+            style={{ borderRadius: fieldRadius, height: 72, width: 72 }}
+            transition={180}
+          />
+        ) : null}
+      </XStack>
+    </ArticleLink>
   );
 }

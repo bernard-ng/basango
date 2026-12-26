@@ -11,13 +11,7 @@ export default function BookmarksLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index">
-        <Stack.Title
-          large
-          largeStyle={{ color: colors.foreground }}
-          style={{ color: colors.foreground }}
-        >
-          Signets
-        </Stack.Title>
+        <Stack.Title large>Signets</Stack.Title>
       </Stack.Screen>
       <Stack.Screen name="[id]" options={{ ...fadeHeaderOptions, title: "" }} />
       <Stack.Screen

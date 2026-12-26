@@ -4,23 +4,17 @@ import { Text } from "#mobile/ui/components/text";
 
 type SourceAvatarProps = {
   name: string;
-  size?: "comment" | "large" | "medium" | "small";
+  size?: keyof typeof avatarSizes;
 };
 
 const avatarSizes = {
-  comment: 32,
-  large: 65,
-  medium: 50,
-  small: 20,
+  large: { dimension: 52, fontSize: 18 },
+  medium: { dimension: 34, fontSize: 12 },
+  small: { dimension: 28, fontSize: 11 },
+  tiny: { dimension: 18, fontSize: 8 },
 } as const;
 
-const textSizes = {
-  comment: 12,
-  large: 18,
-  medium: 15,
-  small: 8,
-} as const;
-
+/** The initials of a source or a reader. They are neutral, so that a list of sources stays quiet. The name is always beside them. */
 export function SourceAvatar({ name, size = "medium" }: SourceAvatarProps) {
   const initials = name
     .split(/[.\s-]+/)
@@ -28,22 +22,27 @@ export function SourceAvatar({ name, size = "medium" }: SourceAvatarProps) {
     .slice(0, 2)
     .map((word) => word[0]?.toLocaleUpperCase("fr-CD"))
     .join("");
-  const dimension = avatarSizes[size];
+  const { dimension, fontSize } = avatarSizes[size];
 
   return (
     <YStack
-      accessibilityLabel={name}
-      accessibilityRole="image"
+      accessibilityElementsHidden
       alignItems="center"
-      backgroundColor="$surface"
-      borderColor="$borderColor"
+      backgroundColor="$controlActive"
       borderRadius={dimension / 2}
-      borderWidth={1}
       height={dimension}
+      importantForAccessibility="no-hide-descendants"
       justifyContent="center"
       width={dimension}
     >
-      <Text color="$primary" fontSize={textSizes[size]} fontWeight="700">
+      <Text
+        allowFontScaling={false}
+        color="$mutedColor"
+        fontSize={fontSize}
+        fontWeight="600"
+        letterSpacing={0}
+        lineHeight={fontSize * 1.3}
+      >
         {initials || "B"}
       </Text>
     </YStack>

@@ -1,28 +1,31 @@
+import { CheckIcon } from "lucide-react-native";
+
 import { useSourceFollowAction } from "#mobile/features/content/sources/hooks/use-source-follow-action";
 import type { Source } from "#mobile/features/content/types";
 import { Button } from "#mobile/ui/components/button";
+import { useAppColors } from "#mobile/ui/theme";
 
 type FollowButtonProps = {
-  presentation?: "compact" | "regular";
-  source: Pick<Source, "followed" | "id">;
+  source: Pick<Source, "displayName" | "followed" | "id" | "name">;
 };
 
-export function FollowButton({ presentation = "compact", source }: FollowButtonProps) {
+/** A list has one of these per row, so none of them has the primary color. */
+export function FollowButton({ source }: FollowButtonProps) {
+  const colors = useAppColors();
   const followAction = useSourceFollowAction(source);
-  const isRegular = presentation === "regular";
+  const name = source.displayName ?? source.name;
 
   return (
     <Button
-      flex={isRegular ? 1 : undefined}
-      height={isRegular ? 44 : 30}
-      hitSlop={{ bottom: 8, left: 4, right: 4, top: 8 }}
+      accessibilityLabel={source.followed ? `Ne plus suivre ${name}` : `Suivre ${name}`}
+      icon={
+        source.followed ? <CheckIcon color={colors.color} size={15} strokeWidth={2.4} /> : undefined
+      }
       isLoading={followAction.isPending}
-      minHeight={isRegular ? 44 : 30}
-      minWidth={isRegular ? 0 : 80}
+      minWidth={86}
       onPress={followAction.toggleFollow}
-      paddingHorizontal={isRegular ? "$4" : "$2"}
-      size={isRegular ? "$4" : "$2"}
-      variant={source.followed ? "outline" : "primary"}
+      size="small"
+      variant={source.followed ? "ghost" : "secondary"}
     >
       {source.followed ? "Suivi" : "Suivre"}
     </Button>

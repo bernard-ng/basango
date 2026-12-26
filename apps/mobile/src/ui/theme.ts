@@ -1,15 +1,10 @@
-import { useTheme } from "tamagui";
+import { useAppearance } from "#mobile/application/appearance";
 
+import { palette } from "./palette";
+
+/** The colors of the current theme, for the native components and icons that take a value rather than a token. */
 export function useAppColors() {
-  const theme = useTheme();
+  const { resolvedScheme } = useAppearance();
 
-  return {
-    background: theme.background.val,
-    border: theme.borderColor.val,
-    foreground: theme.color.val,
-    groupedBackground: theme.groupedBackground?.val ?? theme.background.val,
-    muted: theme.mutedColor.val,
-    primary: theme.primary.val,
-    separator: theme.separator?.val ?? theme.borderColor.val,
-  };
+  return palette[resolvedScheme];
 }

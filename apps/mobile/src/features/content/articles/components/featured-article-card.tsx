@@ -1,54 +1,55 @@
 import { Image } from "expo-image";
-import { Link } from "expo-router";
-import { Dimensions } from "react-native";
-import { XStack, YStack } from "tamagui";
+import { YStack } from "tamagui";
 
+import { ArticleLink } from "#mobile/features/content/articles/components/article-link";
 import { SourceReference } from "#mobile/features/content/articles/components/source-reference";
-import { formatRelativeTime } from "#mobile/features/content/shared/format-relative-time";
 import { toPlainText } from "#mobile/features/content/shared/to-plain-text";
 import type { ArticleOverview } from "#mobile/features/content/types";
+import { LogoMark } from "#mobile/ui/components/logo-mark";
 import { Text } from "#mobile/ui/components/text";
+import { cardRadius } from "#mobile/ui/layout";
 
 type FeaturedArticleCardProps = {
   article: ArticleOverview;
+  width: number;
 };
 
-const { width: screenWidth } = Dimensions.get("window");
-
-export function FeaturedArticleCard({ article }: FeaturedArticleCardProps) {
+export function FeaturedArticleCard({ article, width }: FeaturedArticleCardProps) {
   return (
-    <Link asChild href={{ params: { id: article.id }, pathname: "/(app)/(tabs)/articles/[id]" }}>
-      <YStack pressStyle={{ opacity: 0.72 }} width={screenWidth * 0.7}>
-        <YStack backgroundColor="$surface" borderRadius="$4" height={200} overflow="hidden">
+    <ArticleLink article={article}>
+      <YStack
+        backgroundColor="$card"
+        borderColor="$borderColor"
+        borderRadius={cardRadius}
+        borderWidth={1}
+        overflow="hidden"
+        pressStyle={{ backgroundColor: "$rowPress" }}
+        width={width}
+      >
+        <YStack
+          alignItems="center"
+          backgroundColor="$controlActive"
+          height={(width * 9) / 16}
+          justifyContent="center"
+        >
           {article.image ? (
             <Image
               contentFit="cover"
               source={{ uri: article.image }}
               style={{ height: "100%", width: "100%" }}
+              transition={180}
             />
           ) : (
-            <YStack alignItems="center" backgroundColor="$surface" flex={1} justifyContent="center">
-              <Text color="$primary" fontWeight="800" variant="heading">
-                Basango
-              </Text>
-            </YStack>
+            <LogoMark size="small" />
           )}
         </YStack>
-        <YStack gap="$2" marginTop="$2">
-          <Text fontSize="$5" fontWeight="600" numberOfLines={2}>
+        <YStack flex={1} gap={6} justifyContent="space-between" padding={12}>
+          <Text minHeight={36} numberOfLines={2} variant="headline">
             {toPlainText(article.title)}
           </Text>
-          {article.excerpt ? (
-            <Text fontSize="$3" numberOfLines={2}>
-              {toPlainText(article.excerpt)}
-            </Text>
-          ) : null}
+          <SourceReference publishedAt={article.publishedAt} source={article.source} />
         </YStack>
-        <XStack alignItems="center" justifyContent="space-between" marginTop="$2">
-          <SourceReference source={article.source} />
-          <Text variant="caption">{formatRelativeTime(article.publishedAt)}</Text>
-        </XStack>
       </YStack>
-    </Link>
+    </ArticleLink>
   );
 }

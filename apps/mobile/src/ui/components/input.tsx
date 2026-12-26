@@ -4,6 +4,7 @@ import type { GetProps } from "tamagui";
 import { Input as TamaguiInput, XStack, YStack } from "tamagui";
 
 import { Text } from "#mobile/ui/components/text";
+import { fieldRadius } from "#mobile/ui/layout";
 
 export type InputProps = GetProps<typeof TamaguiInput> & {
   error?: string;
@@ -24,21 +25,17 @@ export function Input({
   const isDisabled = props.disabled === true;
 
   return (
-    <YStack gap="$1.5">
-      {label ? (
-        <Text color="$mutedColor" fontSize="$3" variant="label">
-          {label}
-        </Text>
-      ) : null}
+    <YStack gap={6}>
+      {label ? <Text variant="label">{label}</Text> : null}
       <XStack
         alignItems="center"
-        backgroundColor="$surface"
-        borderColor={error ? "$danger" : isFocused ? "$primary" : "$borderColor"}
-        borderRadius="$4"
+        backgroundColor="$field"
+        borderColor={error ? "$danger" : isFocused ? "$primary" : "$fieldBorder"}
+        borderRadius={fieldRadius}
         borderWidth={1}
-        minHeight={multiline ? 96 : 44}
-        opacity={isDisabled ? 0.45 : 1}
-        paddingHorizontal="$3"
+        minHeight={multiline ? 88 : 44}
+        opacity={isDisabled ? 0.5 : 1}
+        paddingHorizontal={14}
       >
         <TamaguiInput
           accessibilityLabel={props.accessibilityLabel ?? label}
@@ -48,9 +45,10 @@ export function Input({
           color="$color"
           flex={1}
           fontFamily="$body"
-          fontSize={15}
-          lineHeight={20}
-          minHeight={multiline ? 94 : 42}
+          fontSize={16}
+          height={multiline ? undefined : 42}
+          lineHeight={multiline ? 22 : undefined}
+          minHeight={multiline ? 86 : 42}
           multiline={multiline}
           onBlur={(event) => {
             setIsFocused(false);
@@ -61,8 +59,8 @@ export function Input({
             onFocus?.(event);
           }}
           paddingHorizontal={0}
-          paddingVertical={multiline ? "$3" : 0}
-          placeholderTextColor="$mutedColor"
+          paddingVertical={multiline ? 10 : 0}
+          placeholderTextColor="$placeholder"
           textAlignVertical={multiline ? "top" : "center"}
           {...props}
         />

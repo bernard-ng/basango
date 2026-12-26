@@ -1,16 +1,14 @@
 import { requestPasswordResetSchema } from "@basango/domain/models";
-import { Link } from "expo-router";
 import { Controller } from "react-hook-form";
-import { YStack } from "tamagui";
 import type z from "zod";
 
 import { authClient } from "#mobile/application/auth/auth-client";
 import { useZodForm } from "#mobile/application/hooks/use-zod-form";
 import { getAuthErrorMessage } from "#mobile/features/identity/auth/auth-error";
+import { AuthScreen, AuthScreenLink } from "#mobile/features/identity/auth/components/auth-screen";
 import { Button } from "#mobile/ui/components/button";
+import { FormMessage } from "#mobile/ui/components/form-message";
 import { Input } from "#mobile/ui/components/input";
-import { KeyboardScreen } from "#mobile/ui/components/screen";
-import { Text } from "#mobile/ui/components/text";
 
 type ForgotPasswordForm = z.infer<typeof requestPasswordResetSchema>;
 
@@ -48,58 +46,44 @@ export function ForgotPasswordScreen() {
   const isSuccess = form.formState.errors.root?.type === "success";
 
   return (
-    <KeyboardScreen hasNativeHeader>
-      <YStack
-        flex={1}
-        gap="$4"
-        justifyContent="space-between"
-        paddingBottom="$6"
-        paddingHorizontal="$4"
-        paddingTop="$5"
-      >
-        <YStack flex={1} gap="$4">
-          <Text>
-            Veuillez entrer votre adresse e-mail pour recevoir un lien de réinitialisation de mot de
-            passe.
-          </Text>
-
-          <Controller
-            control={form.control}
-            name="email"
-            render={({ field, fieldState }) => (
-              <Input
-                autoCapitalize="none"
-                autoComplete="email"
-                error={fieldState.error?.message}
-                keyboardType="email-address"
-                label="Adresse e-mail"
-                onBlur={field.onBlur}
-                onChangeText={field.onChange}
-                placeholder="vous@exemple.com"
-                value={field.value}
-              />
-            )}
+    <AuthScreen
+      description="Entrez votre adresse e-mail pour recevoir un lien de réinitialisation."
+      footer={
+        <AuthScreenLink
+          href="/(auth)/sign-in"
+          label="Se connecter"
+          question="Vous connaissez votre mot de passe ?"
+        />
+      }
+      title="Mot de passe oublié"
+    >
+      <Controller
+        control={form.control}
+        name="email"
+        render={({ field, fieldState }) => (
+          <Input
+            autoCapitalize="none"
+            autoComplete="email"
+            error={fieldState.error?.message}
+            keyboardType="email-address"
+            label="Adresse e-mail"
+            onBlur={field.onBlur}
+            onChangeText={field.onChange}
+            onSubmitEditing={() => void form.handleSubmit(handleRequest)()}
+            placeholder="vous@exemple.com"
+            returnKeyType="go"
+            value={field.value}
           />
-
-          {message ? (
-            <Text color={isSuccess ? "$primary" : "$danger"} variant="caption">
-              {message}
-            </Text>
-          ) : null}
-
-          <Link asChild href="/(auth)/sign-in">
-            <Text>Vous avez déjà un compte ? Se connecter</Text>
-          </Link>
-        </YStack>
-
-        <Button
-          disabled={!form.formState.isValid}
-          isLoading={form.formState.isSubmitting}
-          onPress={form.handleSubmit(handleRequest)}
-        >
-          Réinitialiser le mot de passe
-        </Button>
-      </YStack>
-    </KeyboardScreen>
+        )}
+      />
+      <FormMessage tone={isSuccess ? "success" : "danger"}>{message}</FormMessage>
+      <Button
+        disabled={!form.formState.isValid && !form.formState.errors.root}
+        isLoading={form.formState.isSubmitting}
+        onPress={form.handleSubmit(handleRequest)}
+      >
+        Envoyer le lien
+      </Button>
+    </AuthScreen>
   );
 }

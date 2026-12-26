@@ -17,7 +17,7 @@ export function ArticleCommentsScreen() {
         />
       </Stack.Toolbar>
       {articleId ? (
-        <ArticleComments articleId={articleId} enabled />
+        <ArticleComments articleId={articleId} />
       ) : (
         <ErrorState description="Cet article est introuvable." />
       )}

@@ -19,11 +19,11 @@ export function PasswordInput(props: InputProps) {
       trailing={
         <IconButton
           accessibilityLabel={isVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-          height={40}
+          height={44}
+          marginRight={-10}
           onPress={() => setIsVisible((value) => !value)}
-          width={40}
         >
-          <VisibilityIcon color={colors.muted} size={20} strokeWidth={1.8} />
+          <VisibilityIcon color={colors.mutedColor} size={20} strokeWidth={1.8} />
         </IconButton>
       }
       {...props}

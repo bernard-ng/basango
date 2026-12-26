@@ -3,15 +3,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { Controller } from "react-hook-form";
-import { ScrollView, XStack, YStack } from "tamagui";
+import { ScrollView } from "tamagui";
 import type z from "zod";
 
 import { useZodForm } from "#mobile/application/hooks/use-zod-form";
 import { useTRPC } from "#mobile/application/trpc/client";
 import type { Bookmark } from "#mobile/features/content/types";
+import { FormMessage } from "#mobile/ui/components/form-message";
+import { GroupedRow, GroupedSection } from "#mobile/ui/components/grouped-list";
 import { Input } from "#mobile/ui/components/input";
 import { Switch } from "#mobile/ui/components/switch";
-import { Text } from "#mobile/ui/components/text";
+import { screenGutter } from "#mobile/ui/layout";
 import { useAppColors } from "#mobile/ui/theme";
 
 const bookmarkFormSchema = createBookmarkSchema;
@@ -93,7 +95,7 @@ export function BookmarkForm({ bookmark }: BookmarkFormProps) {
 
   return (
     <>
-      <Stack.Title style={{ color: colors.foreground }}>{title}</Stack.Title>
+      <Stack.Title style={{ color: colors.color }}>{title}</Stack.Title>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           accessibilityLabel="Fermer"
@@ -103,8 +105,10 @@ export function BookmarkForm({ bookmark }: BookmarkFormProps) {
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
-          disabled={!form.formState.isValid || isPending}
+          disabled={(!form.formState.isValid && !form.formState.errors.root) || isPending}
           onPress={form.handleSubmit(handleSubmit)}
+          style={{ color: colors.primaryForeground }}
+          tintColor={colors.primary}
           variant="done"
         >
           {bookmark ? "Enregistrer" : "Créer"}
@@ -116,7 +120,7 @@ export function BookmarkForm({ bookmark }: BookmarkFormProps) {
         contentContainerStyle={{
           gap: 20,
           paddingBottom: 24,
-          paddingHorizontal: 20,
+          paddingHorizontal: screenGutter,
           paddingTop: 20,
         }}
         contentInsetAdjustmentBehavior="automatic"
@@ -155,36 +159,22 @@ export function BookmarkForm({ bookmark }: BookmarkFormProps) {
           control={form.control}
           name="isPublic"
           render={({ field }) => (
-            <XStack
-              alignItems="center"
-              backgroundColor="$card"
-              borderColor="$borderColor"
-              borderRadius="$4"
-              borderWidth={1}
-              gap="$4"
-              justifyContent="space-between"
-              minHeight={60}
-              paddingHorizontal="$4"
-              paddingVertical="$3"
-            >
-              <YStack flex={1} gap="$1">
-                <Text variant="label">Collection publique</Text>
-                <Text variant="caption">Prépare le partage de cette collection.</Text>
-              </YStack>
-              <Switch
-                accessibilityLabel="Collection publique"
-                checked={field.value ?? false}
-                onCheckedChange={field.onChange}
+            <GroupedSection footer="Prépare le partage de cette collection.">
+              <GroupedRow
+                label="Collection publique"
+                trailing={
+                  <Switch
+                    accessibilityLabel="Collection publique"
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                }
               />
-            </XStack>
+            </GroupedSection>
           )}
         />
 
-        {form.formState.errors.root?.message ? (
-          <Text color="$danger" variant="caption">
-            {form.formState.errors.root.message}
-          </Text>
-        ) : null}
+        <FormMessage>{form.formState.errors.root?.message}</FormMessage>
       </ScrollView>
     </>
   );

@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { ScrollView } from "react-native";
-import { Spinner } from "tamagui";
+import { YStack } from "tamagui";
 
 import { useTRPC } from "#mobile/application/trpc/client";
 import { Button } from "#mobile/ui/components/button";
+import { PillGroup } from "#mobile/ui/components/pill-group";
+import { screenGutter } from "#mobile/ui/layout";
+
+const allCategories = "";
 
 type ArticleCategoryFilterProps = {
   onChange: (categoryId: string | undefined) => void;
@@ -17,59 +20,32 @@ export function ArticleCategoryFilter({
   const trpc = useTRPC();
   const categories = useQuery(trpc.public.categories.list.queryOptions());
 
-  if (categories.isPending) {
-    return <Spinner alignSelf="flex-start" color="$primary" marginVertical="$3" size="small" />;
-  }
-
   if (categories.isError) {
     return (
-      <Button alignSelf="flex-start" onPress={() => void categories.refetch()} variant="ghost">
+      <Button
+        alignSelf="flex-start"
+        marginLeft={screenGutter}
+        onPress={() => void categories.refetch()}
+        size="small"
+        variant="secondary"
+      >
         Réessayer les catégories
       </Button>
     );
   }
 
+  // The height of the pills, so that the page does not move when they arrive.
   return (
-    <ScrollView
-      contentContainerStyle={{ gap: 8 }}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-    >
-      <CategoryButton
-        isSelected={selectedCategoryId === undefined}
-        label="Tout"
-        onPress={() => onChange(undefined)}
+    <YStack minHeight={30}>
+      <PillGroup
+        label="Catégories"
+        onChange={(value) => onChange(value === allCategories ? undefined : value)}
+        options={[
+          { label: "Tout", value: allCategories },
+          ...(categories.data ?? []).map(({ id, name }) => ({ label: name, value: id })),
+        ]}
+        value={selectedCategoryId ?? allCategories}
       />
-      {categories.data.map((category) => (
-        <CategoryButton
-          isSelected={selectedCategoryId === category.id}
-          key={category.id}
-          label={category.name}
-          onPress={() => onChange(category.id)}
-        />
-      ))}
-    </ScrollView>
-  );
-}
-
-type CategoryButtonProps = {
-  isSelected: boolean;
-  label: string;
-  onPress: () => void;
-};
-
-function CategoryButton({ isSelected, label, onPress }: CategoryButtonProps) {
-  return (
-    <Button
-      accessibilityLabel={`Filtrer par ${label}`}
-      accessibilityState={{ selected: isSelected }}
-      borderRadius="$10"
-      onPress={onPress}
-      paddingHorizontal="$4"
-      size="$3"
-      variant={isSelected ? "primary" : "secondary"}
-    >
-      {label}
-    </Button>
+    </YStack>
   );
 }

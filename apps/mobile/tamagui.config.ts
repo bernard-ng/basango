@@ -1,83 +1,54 @@
 import { defaultConfig } from "@tamagui/config/v5";
 import { createTamagui } from "tamagui";
 
-const compactBodyFont = {
+import { palette } from "./src/ui/palette";
+
+// The system font at the sizes of the dashboard on a phone, for the parts that `Text` does not draw.
+const nativeBodyFont = {
   ...defaultConfig.fonts.body,
   lineHeight: {
-    1: 16,
-    2: 18,
-    3: 19,
+    ...defaultConfig.fonts.body.lineHeight,
+    1: 14,
+    2: 16,
+    3: 18,
     4: 20,
-    5: 21,
-    6: 24,
-    7: 29,
-    8: 34,
-    9: 39,
-    10: 50,
-    11: 56,
-    12: 62,
-    13: 70,
-    14: 80,
-    15: 92,
-    16: 104,
+    5: 20,
+    6: 22,
+    7: 24,
+    8: 26,
+    9: 32,
     true: 20,
   },
   size: {
+    ...defaultConfig.fonts.body.size,
     1: 11,
     2: 12,
     3: 13,
     4: 13,
-    5: 14,
+    5: 15,
     6: 16,
-    7: 19,
-    8: 23,
-    9: 26,
-    10: 35,
-    11: 40,
-    12: 46,
-    13: 53,
-    14: 62,
-    15: 75,
-    16: 88,
+    7: 18,
+    8: 20,
+    9: 24,
     true: 13,
   },
 } as const;
 
 const themes = {
-  dark: {
-    ...defaultConfig.themes.dark,
-    background: "#000000",
-    card: "#1c1c1e",
-    danger: "#ff453a",
-    groupedBackground: "#000000",
-    mutedColor: "#98989d",
-    primary: "#0a84ff",
-    primaryForeground: "#ffffff",
-    separator: "#38383a",
-    surface: "#1c1c1e",
-  },
-  light: {
-    ...defaultConfig.themes.light,
-    background: "#ffffff",
-    card: "#ffffff",
-    danger: "#ff3b30",
-    groupedBackground: "#f2f2f7",
-    mutedColor: "#6e6e73",
-    primary: "#007aff",
-    primaryForeground: "#ffffff",
-    separator: "#c6c6c8",
-    surface: "#f2f2f7",
-  },
+  dark: { ...defaultConfig.themes.dark, ...palette.dark },
+  light: { ...defaultConfig.themes.light, ...palette.light },
 } as const;
 
 export const tamaguiConfig = createTamagui({
   ...defaultConfig,
   fonts: {
     ...defaultConfig.fonts,
-    body: compactBodyFont,
+    body: nativeBodyFont,
   },
   settings: {
     ...defaultConfig.settings,
+    // With it iOS picks the colors itself, and draws the borders of the system theme when the reader chose the other one.
+    fastSchemeChange: false,
     onlyAllowShorthands: false,
   },
   themes,

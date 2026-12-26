@@ -1,31 +1,34 @@
 import type { ReactNode } from "react";
 import type { GetProps } from "tamagui";
-import { Button as TamaguiButton } from "tamagui";
+import { YStack } from "tamagui";
 
-type IconButtonProps = Omit<GetProps<typeof TamaguiButton>, "children"> & {
+import { pillRadius } from "#mobile/ui/layout";
+
+type IconButtonProps = Omit<GetProps<typeof YStack>, "children"> & {
   accessibilityLabel: string;
   children: ReactNode;
 };
 
-export function IconButton({ accessibilityLabel, children, ...props }: IconButtonProps) {
+export function IconButton({ accessibilityLabel, children, disabled, ...props }: IconButtonProps) {
   return (
-    <TamaguiButton
+    <YStack
       accessibilityLabel={accessibilityLabel}
       accessibilityLargeContentTitle={accessibilityLabel}
       accessibilityRole="button"
       accessibilityShowsLargeContentViewer
-      backgroundColor="transparent"
-      borderWidth={0}
-      circular
-      height="$4"
-      hitSlop={4}
-      padding={0}
-      pressStyle={{ backgroundColor: "$surface", opacity: 0.72, scale: 0.94 }}
-      size="$4"
-      width="$4"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessible
+      alignItems="center"
+      borderRadius={pillRadius}
+      disabled={disabled}
+      height={44}
+      justifyContent="center"
+      opacity={disabled ? 0.4 : 1}
+      pressStyle={{ backgroundColor: "$controlActive" }}
+      width={44}
       {...props}
     >
       {children}
-    </TamaguiButton>
+    </YStack>
   );
 }
