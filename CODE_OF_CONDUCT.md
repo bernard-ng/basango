@@ -63,7 +63,7 @@ used by the Basango project and its community.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
-[bernard@devscast.tech](mailto:bernard@devscast.tech).
+[bernard@ngandu.dev](mailto:bernard@ngandu.dev).
 
 All complaints will be reviewed and investigated promptly and fairly.
 
