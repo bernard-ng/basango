@@ -4,13 +4,6 @@ export {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
   XAxis,
   YAxis,
 } from "recharts";

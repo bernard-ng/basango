@@ -28,7 +28,6 @@
   },
   "devDependencies": {
     "@basango/tsconfig": "workspace:*",
-    "@tailwindcss/postcss": "^4.1.17",
     "@tailwindcss/vite": "^4.3.1",
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
@@ -47,7 +46,6 @@
     "build": "vite build --mode production",
     "clean": "rm -rf .output .tanstack node_modules",
     "dev": "vite dev --mode development --port 3001",
-    "start": "NODE_ENV=production node .output/server/index.mjs",
     "typecheck": "tsc --noEmit"
   },
   "type": "module",

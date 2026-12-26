@@ -1,4 +1,4 @@
-# Basango TypeScript applications
+# TypeScript workspace
 
 This guide describes the architecture shared by Basango's TypeScript applications and packages. The dashboard is a
 TanStack Start and React application; the mobile reader is an Expo and React Native application. Both are managed with
@@ -11,16 +11,16 @@ substantive Basango-owned behavior.
 
 ## Applications
 
-- `apps/dashboard` owns browser routes, authenticated operations workflows, TanStack Query state, tRPC client wiring,
+- [`apps/dashboard`](dashboard.md) owns browser routes, authenticated operations workflows, TanStack Query state, tRPC client wiring,
   and dashboard-specific presentation.
-- `apps/mobile` owns Expo routes, native navigation, device integrations, and reader presentation.
-- `apps/api` owns the Hono HTTP boundary and tRPC router. It is a server application, not a browser utility package.
+- [`apps/mobile`](mobile.md) owns Expo routes, native navigation, device integrations, and reader presentation.
+- [`apps/api`](../api/README.md) owns the Hono HTTP boundary and tRPC router. It is a server application, not a browser utility package.
 
 Keep route composition, navigation, environment access, and platform-specific behavior in the owning application.
 Start new product behavior there. Extract it only after a stable package responsibility is visible.
 
 Environment files are an exception to application ownership: all TypeScript applications use the repository-root
-precedence documented in the [environment configuration guide](../environment.md). Application-specific `.env` files
+precedence documented in the [environment guide](../infra/environment.md). Application-specific `.env` files
 must not be added under `apps/` or `packages/`.
 
 The root Bun configuration uses hoisted dependency linking so Expo autolinking sees one physical copy of each native
@@ -51,10 +51,10 @@ dashboard -> api (exported tRPC types only), domain, ui
 mobile    -> api (exported tRPC types only), domain
 api       -> db, domain, logger, search
 db        -> domain, logger, search
-logger     -> domain
-search     -> third-party services through HTTP
-ui         -> third-party UI libraries only
-domain     -> platform-neutral libraries only
+logger    -> domain
+search    -> third-party services through HTTP
+ui        -> third-party UI libraries only
+domain    -> platform-neutral libraries only
 ```
 
 The following constraints preserve those boundaries:
@@ -88,32 +88,7 @@ capability. Keep a private single-consumer component or hook beside its owner wh
 Route modules should compose feature interfaces and own route concerns. They should not accumulate reusable business
 logic, cache policy, large presentation trees, or transport normalization.
 
-The dashboard uses this concrete top-level structure:
-
-```text
-apps/dashboard/src/
-  app/       # application core: auth policy, shell, shared app components, tRPC, environment
-  features/  # product contexts and capabilities, including their pages and UI
-  routes/    # thin TanStack Router adapters, guards, metadata, and query preloading
-```
-
-The root route owns the public-versus-authenticated shell decision. Authenticated route modules apply the shared admin
-session guard, preload route data, and render a feature page. Feature pages own presentation and query consumption;
-they do not import route modules or generated route symbols.
-
-The mobile reader mirrors those ownership boundaries with Expo-specific names:
-
-```text
-apps/mobile/src/
-  app/          # Expo Router screen re-exports and framework-owned navigation layouts
-  application/  # native auth, providers, environment, app-level screens, and typed tRPC client
-  features/     # reader capabilities and product components
-  ui/           # app-local native primitives and theme helpers
-```
-
-Mobile screen route modules do not define React components; each directly re-exports a feature- or application-owned
-screen so product state, queries, and presentation stay outside the routing tree. Expo Router `_layout.tsx` modules
-are the framework-level exception and own their navigator composition in place.
+The [dashboard](dashboard.md#structure) and [mobile](mobile.md#structure) guides show the resulting folders.
 
 ## Package interfaces
 
@@ -141,38 +116,10 @@ duplicating transport payloads. Database rows and Drizzle types do not cross int
 
 Use `@basango/ui` for reusable browser primitives and keep product-specific composites in the dashboard until they
 have more than one real web consumer. Do not place API calls, application navigation, authentication policy, or
-dashboard copy in the UI package.
+dashboard copy in the UI package. The [forms guide](forms.md) shows how a feature builds on these primitives.
 
 React Native components remain in `apps/mobile` unless a future native-specific package has multiple consumers. Share
 platform-neutral schemas and pure logic across web and mobile, not DOM components.
-
-### Dashboard theme
-
-The dashboard uses a dense, neutral interface: a gray window that holds the sidebar, one rounded panel for the page,
-13px text, pill and circle controls, and color kept for state. The tokens live in
-`packages/ui/src/styles/globals.css`, for the light theme and the dark one. Use the tokens (`bg-card`,
-`text-muted-foreground`, `success`, `warning`, `danger`, `info`, `chart-*`) and never a raw palette color in a feature.
-A state is a `StatusDot` with a tone, not a colored badge.
-
-`AppShell`, `AppSidebar`, and `AppShellContent` in `@basango/ui` draw the frame. `apps/dashboard/src/app/components`
-owns its content: the navigation, the account menu, and the header. The header reads its breadcrumbs from the
-`staticData` of the matched routes, and a details page names its last breadcrumb with `usePageLabel`.
-
-Compose a page from one of these layouts:
-
-| Page | Layout |
-| --- | --- |
-| Figures, cards, or a list below them | `ListPage` with `PageHeader`; `MetricStrip` and `ChartCard` for figures |
-| One table | `TablePage`, whose table brings its own `TableToolbar` |
-| One record | `PanelPage`, with its properties in `PropertyPanel` and its sections in a `PillGroup` |
-| Signed out | `AuthLayout` from the dashboard |
-
-`PageToolbar` is the second bar of a page: views and sections on the left, `ToolbarIconButton` actions on the right.
-A component deeper in the page adds its own controls to that bar with `PageActions`.
-
-Tables sit on the page without a frame. `DataTable` takes server-side rows and the `initialState` its table store
-starts from. `TableToolbar` adds the search, `views` (one state as pills), `facets` (the filter menu), the display
-menu, and the actions of the selected rows (`BulkActionButton`).
 
 ## Verification
 

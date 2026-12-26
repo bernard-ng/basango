@@ -22,7 +22,7 @@ Without pctl, run `cargo run --release -- worker` in `apps/crawler`. The worker 
 
 ### Release
 
-The crawler has the version of the whole project. See [releases](../../docs/deployment.md#releases).
+The crawler has the version of the whole project. See [releases](../../docs/technical/infra/github.md#releases).
 
 ### Install
 

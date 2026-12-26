@@ -6,38 +6,15 @@
 
 ---
 
-### Applications
+## Engineering guides
 
-| Scope             | Link                                      |
-|-------------------|-------------------------------------------|
-| API               | [README.md](./apps/api/README.md)         |
-| Crawler (Rust)    | [README.md](./apps/crawler/README.md)     |
-| Dashboard         | [README.md](./apps/dashboard/README.md)   |
-| Mobile            | [README.md](./apps/mobile/README.md)      |
-
-### Packages
-
-| Scope             | Link                                          |
-|-------------------|-----------------------------------------------|
-| Database          | [README.md](./packages/db/README.md)          |
-| Domain            | [README.md](./packages/domain/README.md)      |
-| Logger            | [README.md](./packages/logger/README.md)      |
-| User Interface    | [README.md](./packages/ui/README.md)          |
-
-### Documentations
-
-| Scope             | Link                                          |
-|-------------------|-----------------------------------------------|
-| Architecture      | [ARCHITECTURE.md](./docs/architecture.md)     |
-| Environment       | [ENVIRONMENT.md](./docs/environment.md)       |
-| Docker            | [DOCKER.md](./docs/docker.md)                 |
-| Deployment        | [DEPLOYMENT.md](./docs/deployment.md)         |
-| TypeScript apps   | [README.md](./docs/web/README.md)             |
-| TypeScript style  | [CODE-STYLE.md](./docs/web/code-style.md)     |
-| Contributing      | [CONTRIBUTING.md](./CONTRIBUTING.md)          |
-| Code of Conduct   | [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)    |
-| Security          | [SECURITY.md](./SECURITY.md)                  |
-| License           | [LICENSE.md](./LICENSE.md)                    |
+- [Documentation index](docs/README.md)
+- [Domain model](docs/domain/domain-model.md)
+- [Architecture](docs/technical/architecture.md)
+- [Testing](docs/technical/testing.md)
+- [Containers](docs/technical/infra/docker.md) and [deployment](docs/technical/infra/deployment.md)
+- [API](docs/technical/api/README.md), [dashboard](docs/technical/web/dashboard.md), [mobile](docs/technical/web/mobile.md) and [crawler](apps/crawler/README.md)
+- [Contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [security](SECURITY.md) and [license](LICENSE.md)
 
 ---
 
@@ -49,7 +26,7 @@ With Docker, one command starts the API, the dashboard and their services:
 docker compose up --watch
 ```
 
-The dashboard is on http://localhost:3001 and the API on http://localhost:3080. See [the Docker guide](./docs/docker.md)
+The dashboard is on http://localhost:3001 and the API on http://localhost:3080. See [the Docker guide](docs/technical/infra/docker.md)
 to create the first administrator and crawl a source.
 
 ## Introduction

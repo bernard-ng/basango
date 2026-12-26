@@ -110,9 +110,7 @@ export class MeilisearchEngine implements SearchEngine {
   }
 }
 
-export function parseHighlights(
-  value: string,
-): SearchResult["items"][number]["highlights"]["title"] {
+function parseHighlights(value: string): SearchResult["items"][number]["highlights"]["title"] {
   const highlights: SearchResult["items"][number]["highlights"]["title"] = [];
   let remaining = value;
 

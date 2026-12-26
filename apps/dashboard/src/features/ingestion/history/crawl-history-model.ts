@@ -48,11 +48,11 @@ export function createTimelineWindow(
   };
 }
 
-export function getRunStartMs(run: IngestionRun): number {
+function getRunStartMs(run: IngestionRun): number {
   return new Date(run.startedAt ?? run.createdAt).getTime();
 }
 
-export function getRunEndMs(run: IngestionRun): number {
+function getRunEndMs(run: IngestionRun): number {
   const startMs = getRunStartMs(run);
 
   if (run.durationMs !== null) {

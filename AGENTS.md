@@ -6,7 +6,7 @@ Scope
 
 Environment
 - Node: >= 22
-- Package manager: Bun `1.3.x`
+- Package manager: Bun `1.4.x`
 - Task runner: Turborepo
 - Lint/format: Biome
 
@@ -17,9 +17,13 @@ Workspace Layout
 - Avoid nested packages like `apps/**` or `packages/**`.
 
 Documentation
-- Engineering documentation belongs under `docs/`.
-- Before changing a TypeScript application or shared package, read `docs/web/README.md` and the relevant package or feature documentation.
-- All authored TypeScript and React follows `docs/web/code-style.md`. It is authoritative for naming, readability, React patterns, module boundaries, and package interfaces.
+- Documentation is centralized under `docs/`, indexed by `docs/README.md`. Before changing a bounded context, an application or a package, read its guide.
+- Update the owning page in the same change as the behavior it describes, and place it as follows:
+  - `docs/domain/<context>` for what Basango does and why: terms, rules, limits, decisions. No class, route, table or variable.
+  - `docs/technical/<context>` for how that context is built and operated. Link to the rule instead of repeating it.
+  - `docs/technical` for practice that no context owns, under `api`, `web` or `infra` when only one of them follows it.
+- Keep Markdown beside code only when it is agent tooling or ships with an independent module.
+- All authored TypeScript and React follows `docs/technical/web/code-style.md`. It is authoritative for naming, readability, React patterns, module boundaries, and package interfaces.
 - Update architecture documentation when a change introduces a new application, package, process boundary, public package entrypoint, or workspace dependency direction.
 
 Packages
@@ -44,7 +48,7 @@ Architecture
 - No package may import from an application. No client application may import `@basango/db` or `@basango/logger`.
 - Dashboard code imports API router types only through the explicit `@basango/api/trpc/routers/_app` export.
 - Mobile may share platform-neutral domain contracts but must not import the DOM-based `@basango/ui` package.
-- Follow the dependency graph in `docs/web/README.md`. A new lateral package dependency requires a real ownership relationship and a documentation update.
+- Follow the dependency graph in `docs/technical/web/README.md`. A new lateral package dependency requires a real ownership relationship and a documentation update.
 
 TypeScript
 - Use `type`. Use `interface` only when declaration merging or third-party module augmentation requires it.
@@ -147,8 +151,11 @@ Gotchas
 - Prefer named import for logger to avoid mixing default/named across files.
 
 Contact Points
-- Architecture overview: `docs/architecture.md`.
-- TypeScript applications and package boundaries: `docs/web/README.md`.
-- TypeScript and React module design: `docs/web/code-style.md`.
-- Forms handling patterns: `docs/forms-handling.md`.
-- Docker images and Compose stacks: `docs/docker.md`. A new workspace needs its `package.json` copied in every Dockerfile.
+- Documentation index: `docs/README.md`.
+- Domain vocabulary: `docs/domain/domain-model.md`.
+- Architecture overview: `docs/technical/architecture.md`.
+- TypeScript applications and package boundaries: `docs/technical/web/README.md`.
+- TypeScript and React module design: `docs/technical/web/code-style.md`.
+- Forms, dialogs and mutations: `docs/technical/web/forms.md`.
+- Tests: `docs/technical/testing.md`.
+- Docker images and Compose stacks: `docs/technical/infra/docker.md`. A new workspace needs its `package.json` copied in every Dockerfile.

@@ -68,7 +68,9 @@ The crawler uses the same ingestion token as the API but reads its own configura
 the `.env` file beside its binary on a crawler host. The MCP token is a separate read-only credential and must never
 be reused as the crawler token.
 
-SMTP credentials are optional for servers that allow unauthenticated delivery, such as the local Mailpit service, but
+### Email
+
+The SMTP credentials are optional for servers that allow unauthenticated delivery, such as the local Mailpit service, but
 `BASANGO_SMTP_USER` and `BASANGO_SMTP_PASSWORD` must be configured together. Set `BASANGO_SMTP_SECURE=true` for
 implicit TLS, normally on port `465`; keep it `false` for STARTTLS, normally on port `587`.
 
@@ -90,6 +92,4 @@ The API key is redacted from configuration diagnostics. Production should use a 
 separate administrative key for synchronization when key provisioning is introduced; the current single setting must
 have search, index-settings, document, task, stats, and index-swap permissions.
 
-After applying database migrations and starting Meilisearch, initialize an existing corpus with
-`bun run search:rebuild`. Schedule `bun run search:sync` periodically to repair deferred updates and use
-`bun run search:verify` as an operational consistency check.
+See [article search](../content/search.md) to build and repair the index.
