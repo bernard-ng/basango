@@ -91,17 +91,3 @@ docker compose --file compose.production.yaml up --detach --wait
 ```bash
 docker compose --file compose.production.yaml exec --workdir /workspace/packages/db api basango-entrypoint bun run sync:search rebuild
 ```
-
-## Releases
-
-The API, the dashboard, the mobile application, the crawler and the packages share one version. Write a new one everywhere:
-
-```bash
-pctl run version.sync --param version=1.2.3
-```
-
-Commit the result, then push a tag with the same number. The `Release` workflow fails if the tag and the files differ, and
-publishes the crawler binaries.
-
-`pctl run version.check` fails when a file has another version. It is part of `pctl run quality` and of the quality
-workflow. `version.mjs` lists the files. The code reads the version from `APP_VERSION` in `@basango/domain/constants`.

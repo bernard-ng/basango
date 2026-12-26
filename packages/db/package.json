@@ -1,19 +1,13 @@
 {
   "dependencies": {
-    "@ai-sdk/google": "^2.0.44",
-    "@ai-sdk/openai": "^2.0.75",
     "@basango/domain": "workspace:*",
     "@basango/logger": "workspace:*",
     "@basango/search": "workspace:*",
-    "@date-fns/utc": "^2.1.1",
-    "ai": "^5.0.105",
     "date-fns": "catalog:",
     "drizzle-orm": "0.45.2",
     "pg": "^8.16.3",
-    "snakecase-keys": "^9.0.2",
     "tiktoken": "^1.0.22",
-    "uuid": "^13.0.0",
-    "zod": "catalog:"
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "@types/pg": "^8.15.6",

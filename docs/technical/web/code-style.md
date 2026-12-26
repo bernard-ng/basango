@@ -265,7 +265,7 @@ Prefer responsibility names over vague modules:
 - `article-query-options.ts`, not `helpers.ts`;
 - `download-dataset.ts`, not `common.ts`.
 
-Follow the workspace dependency graph in the [TypeScript architecture guide](README.md). No dependency may point from
+Follow the workspace dependency graph in the [workspace guide](README.md). No dependency may point from
 a package into an application. A new package dependency requires a real ownership relationship and must not be hidden
 by re-exporting the collaborator's domain.
 

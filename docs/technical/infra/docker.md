@@ -6,28 +6,10 @@ The API, the dashboard, PostgreSQL, Meilisearch, Redis and a local mailbox run i
 | File | Purpose | Data |
 | --- | --- | --- |
 | `compose.yaml` | Development stack | `var/volumes/` |
-| `compose.test.yaml` | Complete test suite, integration tests included | None, everything is temporary |
+| `compose.test.yaml` | Complete [test suite](../testing.md), integration tests included | None, everything is temporary |
 | `compose.production.yaml` | Production stack | Named volumes |
 
-[pctl](https://github.com/leganewspro/pctl) wraps the common commands. `pctl list` shows them all. It is optional: this guide
-also gives the Compose command where the two differ.
-
-| Command | Effect |
-| --- | --- |
-| `pctl run stack.up` | Builds and starts the development stack in the background |
-| `pctl run stack.watch` | Copies source changes into the running stack |
-| `pctl run stack.services` | Starts only the data services, to run the applications on the host |
-| `pctl run stack.tools` | Starts Adminer and Redis Commander |
-| `pctl run stack.logs` | Follows the logs |
-| `pctl run stack.down` | Stops the stack and keeps its data |
-| `pctl run quality` | Runs lint and type checks on the host |
-| `pctl run test` | Runs the complete test suite in containers |
-| `pctl run test.fast` | Runs the tests that need no service, on the host |
-| `pctl run --allow-destructive db.rebuild` | Replaces the development database with an empty one |
-| `pctl --profile production run production.up` | Builds, migrates and starts the production stack |
-
-The tasks are in `.pctl/tasks.toml`. The production ones need the `production` profile, so they cannot be started by
-mistake.
+[pctl](pctl.md) wraps the common commands. This guide also gives the Compose command where the two differ.
 
 ## Development stack
 
@@ -75,36 +57,22 @@ docker compose exec postgres psql -U postgres -d app \
 
 ### Crawler
 
-The crawler has no container. It runs on its own machines and schedule, so it is not part of any Compose stack. In development it runs on the host and uses the Redis and the API of the stack:
+The crawler has no container. It runs on its own machines and schedule, so it is not part of any Compose stack. In development
+it runs on the host and uses the Redis and the API of the stack:
 
 ```bash
 pctl run crawler.worker
 ```
 
-See the [crawler guide](../apps/crawler/README.md) for its configuration and its commands.
+See the [crawler guide](../../../apps/crawler/README.md) for its configuration and its commands.
 
 ### Search
 
-The API indexes the articles it receives. Build the index of an existing database once:
+The API indexes the articles it receives. Build the [index](../content/search.md) of an existing database once:
 
 ```bash
 docker compose exec -w /workspace/packages/db api bun run sync:search rebuild
 ```
-
-## Tests
-
-```bash
-pctl run test
-```
-
-Without pctl:
-
-```bash
-docker compose -f compose.test.yaml up --build --exit-code-from tests
-```
-
-It runs `bun run test` with a disposable PostgreSQL and Meilisearch. The integration tests that need them are skipped by a
-plain `bun run test`.
 
 ## Production stack
 

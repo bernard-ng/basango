@@ -1,8 +1,0 @@
-{
-  "compilerOptions": {
-    "outDir": "dist"
-  },
-  "exclude": ["node_modules", "dist"],
-  "extends": "@basango/tsconfig/react-library.json",
-  "include": ["src", "turbo"]
-}

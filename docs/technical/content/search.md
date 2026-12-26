@@ -1,11 +1,21 @@
-# Article search operations
+# Article search
 
 Article text search is a derived Meilisearch projection. PostgreSQL is authoritative, and ordinary newest-first lists
 never depend on Meilisearch.
 
+```text
+list, get article -> @basango/db -> PostgreSQL
+search articles   -> @basango/search -> Meilisearch
+index articles    -> @basango/db SearchSynchronizer -> @basango/search -> Meilisearch
+```
+
+An indexed document contains the name of its category and of its source, so that a search needs no PostgreSQL lookup per hit.
+
 ## Local setup
 
-1. Start PostgreSQL and Meilisearch with `docker compose up -d postgres meilisearch`.
+The [development stack](../infra/docker.md) starts the services and applies the migrations. To run the commands on the host:
+
+1. Start the services with `pctl run stack.services`.
 2. Apply the database migration with `bun run migrate`.
 3. Backfill the index with `bun run search:rebuild`.
 4. Confirm count parity with `bun run search:verify`.

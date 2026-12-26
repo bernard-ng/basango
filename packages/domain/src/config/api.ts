@@ -1,7 +1,5 @@
 import z from "zod";
 
-import { APP_VERSION } from "../constants";
-
 export const ApiConfigurationSchema = z.object({
   cors: z.object({
     allowedHeaders: z.array(z.string()).default([]),
@@ -24,7 +22,6 @@ export const ApiConfigurationSchema = z.object({
   server: z.object({
     host: z.string().default("localhost"),
     port: z.number().int().min(1).max(65535).default(3080),
-    version: z.string().default(APP_VERSION),
   }),
 });
 

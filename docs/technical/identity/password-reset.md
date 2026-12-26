@@ -1,4 +1,6 @@
-# Reset a user's password
+# Resetting a password from the command line
+
+This command is for an operator. A person resets their own password [by email](README.md#password-reset-emails).
 
 From the repository root, run:
 
@@ -22,7 +24,7 @@ as command arguments or printed by the command. Invalid input, an unknown user, 
 produces a nonzero exit status. Use `--help` for usage.
 
 This operator command runs inside the API application and requires direct database access. It uses
-the same [repository-root environment configuration](environment.md) as the API. To select the
-production environment, prefix the command with `NODE_ENV=production`. The API server and SMTP
+the same [repository-root environment configuration](../infra/environment.md) as the API. In
+production, run it [in the API container](../infra/docker.md#production-stack). The API server and SMTP
 server do not need to be running. An internal, short-lived verification is consumed by Better Auth's
 reset flow and cleaned up if the reset fails.

@@ -39,14 +39,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": [
-      "**",
-      "!apps/crawler",
-      "!apps/mobile-legacy",
-      "!apps/api-legacy",
-      "!apps/mobile/src/uniwind-types.d.ts",
-      "!apps/dashboard/src/routeTree.gen.ts"
-    ]
+    "includes": ["**", "!apps/crawler", "!apps/dashboard/src/routeTree.gen.ts"]
   },
   "formatter": {
     "enabled": true,

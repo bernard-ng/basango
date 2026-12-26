@@ -7,7 +7,6 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "date-fns": "^3.6.0",
-    "next": "^16.0.7",
     "react": "19.2.3",
     "react-day-picker": "^10.0.1",
     "react-dom": "19.2.3",
@@ -45,7 +44,7 @@
     "node": ">=22"
   },
   "name": "basango",
-  "packageManager": "bun@1.3.1",
+  "packageManager": "bun@1.4.2",
   "private": true,
   "scripts": {
     "auth:reset-password": "cd apps/api && bun run auth:reset-password",
@@ -65,8 +64,6 @@
     "search:resume": "cd packages/db && bun run sync:search resume",
     "search:sync": "cd packages/db && bun run sync:search drain",
     "search:verify": "cd packages/db && bun run sync:search verify",
-    "start:api": "turbo start --filter=@basango/api",
-    "start:dashboard": "turbo start --filter=@basango/dashboard",
     "test": "bun test tests",
     "typecheck": "turbo run typecheck && tsc --noEmit --project tests/tsconfig.json"
   },
