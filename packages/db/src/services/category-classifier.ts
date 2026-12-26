@@ -1,7 +1,8 @@
 import { logger } from "@basango/logger";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database } from "#db/client";
+import { lockCategories } from "#db/queries/category-lock";
 import { markArticleSearchDirty } from "#db/queries/search-documents";
 import { articles, categories } from "#db/schema";
 import { DEFAULT_CATEGORY } from "#domain/constants";
@@ -11,81 +12,91 @@ type CategoryRow = typeof categories.$inferSelect;
 type ArticleCategories = Pick<typeof articles.$inferSelect, "categories" | "id">;
 type ClassifierCategory = Pick<CategoryRow, "candidates" | "id" | "name" | "slug" | "weight">;
 
+type ClassifierDatabase = Pick<Database, "insert" | "query">;
+
 type CategoryScore = {
   category: ClassifierCategory;
   matches: number;
   score: number;
 };
 
-const BATCH_SIZE = 50_000;
+// One run stays short, because the scheduler repairs the search index between two runs.
+const RUN_LIMIT = 10_000;
+const BATCH_SIZE = 1_000;
 const FALLBACK_CATEGORY = Categories.find((category) => category.slug === DEFAULT_CATEGORY)!;
 
 export class CategoryClassifier {
   constructor(private readonly db: Database) {}
 
-  async classifyPendingArticles(limit: number = BATCH_SIZE) {
-    const configured = await getClassificationCategories(this.db);
-    const categoryMap = new Map(configured.map((category) => [category.slug, category]));
-
-    if (categoryMap.size === 0) {
-      logger.warn("No categories available for clustering");
-      return { matched: 0, processed: 0, unmatched: 0 };
-    }
-
+  async classifyPendingArticles(limit: number = RUN_LIMIT) {
     const pending = await this.db
-      .select({
-        categories: articles.categories,
-        id: articles.id,
-      })
+      .select({ id: articles.id })
       .from(articles)
       .where(eq(articles.clustered, false))
       .orderBy(desc(articles.publishedAt), desc(articles.id))
       .limit(limit);
 
-    if (pending.length === 0) {
-      logger.info("No articles to cluster");
-      return { matched: 0, processed: 0, unmatched: 0 };
+    let changed = 0;
+    let processed = 0;
+
+    for (let offset = 0; offset < pending.length; offset += BATCH_SIZE) {
+      const articleIds = pending.slice(offset, offset + BATCH_SIZE).map((article) => article.id);
+      const batch = await this.classifyBatch(articleIds);
+
+      changed += batch.changed;
+      processed += batch.processed;
     }
 
-    let matched = 0;
-    let unmatched = 0;
+    logger.info({ changed, processed }, "Category classification run completed");
 
-    for (const article of pending) {
-      const best = classifyCategory(article, configured);
-      const targetRow = categoryMap.get(best.category.slug);
+    return { changed, processed };
+  }
 
-      await this.db.transaction(async (tx) => {
-        await tx
-          .update(articles)
-          .set({
-            categoryId: targetRow?.id ?? null,
-            clustered: true,
-            updatedAt: sql`now()`,
-          })
-          .where(eq(articles.id, article.id));
-        await markArticleSearchDirty(tx, [article.id]);
-      });
+  private async classifyBatch(articleIds: readonly string[]) {
+    return this.db.transaction(async (tx) => {
+      // A category change queues every article again. Without this lock, a change committed during the batch would be
+      // lost: the batch would mark articles as classified with the previous categories.
+      await lockCategories(tx);
 
-      if (targetRow) {
-        matched++;
-        logger.debug(
-          {
-            articleId: article.id,
-            category: best.category.slug,
-            matches: best.matches,
-            score: best.score,
-          },
-          "Clustered article",
-        );
-      } else {
-        unmatched++;
-        logger.debug({ articleId: article.id }, "No category match found");
+      const configured = await getClassificationCategories(tx);
+      const pending = await tx
+        .select({
+          categories: articles.categories,
+          categoryId: articles.categoryId,
+          id: articles.id,
+        })
+        .from(articles)
+        .where(and(inArray(articles.id, [...articleIds]), eq(articles.clustered, false)));
+
+      if (pending.length === 0) {
+        return { changed: 0, processed: 0 };
       }
-    }
 
-    const processed = pending.length;
-    logger.info({ matched, processed, unmatched }, "Category clustering run completed");
-    return { matched, processed, unmatched };
+      const classified = pending.map((article) => ({
+        categoryId: classifyCategory(article, configured).category.id,
+        id: article.id,
+        previousCategoryId: article.categoryId,
+      }));
+
+      await tx.execute(sql`
+        UPDATE ${articles}
+        SET category_id = classified.category_id, clustered = true, updated_at = now()
+        FROM UNNEST(
+          ${sql.param(classified.map((article) => article.id))}::uuid[],
+          ${sql.param(classified.map((article) => article.categoryId))}::uuid[]
+        ) AS classified(article_id, category_id)
+        WHERE ${articles.id} = classified.article_id
+      `);
+
+      // The search document only depends on the assigned category, so an article that keeps it needs no indexing.
+      const changedIds = classified
+        .filter((article) => article.categoryId !== article.previousCategoryId)
+        .map((article) => article.id);
+
+      await markArticleSearchDirty(tx, changedIds);
+
+      return { changed: changedIds.length, processed: classified.length };
+    });
   }
 }
 
@@ -172,7 +183,7 @@ export function classifyCategory(
   return best;
 }
 
-async function getClassificationCategories(db: Database): Promise<CategoryRow[]> {
+async function getClassificationCategories(db: ClassifierDatabase): Promise<CategoryRow[]> {
   let configured = await db.query.categories.findMany({
     orderBy: [desc(categories.weight), asc(categories.name)],
   });

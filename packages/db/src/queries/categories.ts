@@ -5,6 +5,7 @@ import * as uuid from "uuid";
 
 import type { Database } from "#db/client";
 import { NotFoundError } from "#db/errors";
+import { lockCategories } from "#db/queries/category-lock";
 import { markCategoryArticleSearchDirty } from "#db/queries/search-documents";
 import { articles, categories } from "#db/schema";
 import { normalizeCategory } from "#db/services/category-classifier";
@@ -101,6 +102,9 @@ export async function updateCategory(db: Database, params: UpdateCategory) {
 
 export async function deleteCategory(db: Database, id: ID) {
   return db.transaction(async (tx) => {
+    // The outbox is written before the category here, so take the lock of the classifier first to avoid a deadlock.
+    await lockCategories(tx);
+
     const [countRow] = await tx.select({ value: count(categories.id) }).from(categories);
 
     if ((countRow?.value ?? 0) <= 1) {

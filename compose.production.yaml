@@ -77,7 +77,7 @@ services:
     ports:
       - "127.0.0.1:3080:3080"
 
-  # Repairs the search index every minute and removes expired ingestion data every day.
+  # Repairs the search index and classifies queued articles every minute, and removes expired ingestion data every day.
   scheduler:
     <<: *api-service
     command: ["basango-scheduler"]

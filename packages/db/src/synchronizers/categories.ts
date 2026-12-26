@@ -13,6 +13,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  logger.error({ error }, "Category clustering failed");
+  logger.error({ error }, "Category classification failed");
   process.exit(1);
 });
